@@ -44,14 +44,14 @@ summary::-webkit-details-marker{display:none}
 .menu{position:absolute;right:0;top:44px;width:270px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:8;box-shadow:0 12px 36px #0004}
 .menu label,.menu button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:0 10px;text-align:left;border-radius:8px}
 .menu :is(label,button):hover{background:var(--hit)}
-.menu label span{margin-left:auto;color:var(--soft)}
+.menu :is(label,button) span{margin-left:auto;color:var(--soft)}
 .menu input{width:18px;height:18px;accent-color:var(--acc)}
 
 /* Filtros */
-#filters{padding:14px var(--pad) 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:center}
-#filters>.lb{color:var(--soft);font-size:13px}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px}
-.chips::-webkit-scrollbar{display:none}
+#filters{padding:14px var(--pad) 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:start}
+#filters>.lb{line-height:38px;color:var(--soft);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:3px}
+#sD,#sG{display:none}
 .chips button{flex:none;height:32px;padding:0 13px;border-radius:16px;background:var(--top);border:1px solid transparent;font-variant-numeric:tabular-nums}
 .chips button:hover{background:var(--hit)}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
@@ -84,6 +84,11 @@ summary::-webkit-details-marker{display:none}
 .info h2{font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.018em;text-wrap:balance;overflow-wrap:anywhere;padding-right:40px}
 .info h2+p{color:var(--two);font-size:17px;margin-top:3px}
 #aM{margin-top:3px;font-size:13px}
+#gLine{margin-top:3px;font-size:13px;display:flex;gap:10px;align-items:center}
+#gBtn{text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:13px}
+#gEd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:12px;border:1px solid color-mix(in srgb,var(--on) 35%,transparent);border-radius:10px}
+#gEd :is(select,button){height:36px;padding:0 12px;border:1px solid var(--on);border-radius:18px;font-size:14px}
+#gEd select{background:var(--on);color:var(--cover);border-radius:8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;align-items:center}
 .acts>*{min-height:38px;padding:0 16px;border:1px solid var(--on);border-radius:19px;display:inline-flex;align-items:center;text-decoration:none}
 .acts .play{background:var(--on);color:var(--cover);font-weight:650;gap:7px}
@@ -113,13 +118,15 @@ ol{list-style:none;padding:0}
 /* Equipos y avisos */
 dialog{border:0;margin:auto;max-width:none}
 dialog::backdrop{background:#0007}
-#devs{background:var(--raise);color:var(--ink);width:min(400px,92vw);padding:24px;border-radius:14px;box-shadow:0 20px 60px #0006}
-#devs h2{font-size:20px;font-weight:700;line-height:1.2;padding-right:40px}
-#devs p{margin-top:6px;color:var(--soft)}
+.box{background:var(--raise);color:var(--ink);width:min(400px,92vw);padding:24px;border-radius:14px;box-shadow:0 20px 60px #0006}
+.box h2{font-size:20px;font-weight:700;line-height:1.2;padding-right:40px}
+.box p{margin-top:6px;color:var(--soft)}
 #devs .list button{display:block;width:100%;min-height:48px;padding:0 8px;text-align:left;border-top:1px solid var(--line)}
 #devs .list button:hover{background:var(--hit)}
 #devs .list{margin:16px 0}
-#devs .acts{margin:0}#devs .acts>*{border-color:var(--line)}
+#cF{display:grid;gap:6px;margin-top:16px}#cF input{width:100%;height:44px;padding:0 12px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+#cF label{font-size:13px;margin-top:6px}#cF .ctl{height:44px;margin-top:12px}#cOn{margin:16px 0 0}
+#devs .acts{margin:0}.box .acts>*{border:1px solid var(--line)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;width:max-content;max-width:min(92vw,460px);z-index:20;box-shadow:0 8px 28px #0005}
 
 /* Conexión */
@@ -149,10 +156,11 @@ dialog::backdrop{background:#0007}
   .tools{display:contents}
   header{display:flex;flex-wrap:wrap}header>div:first-child{margin-right:auto}
   .ctl{height:40px}
-  #filters{grid-template-columns:minmax(0,1fr) auto}
-  #filters>.lb{display:none}#fD,#fG{grid-column:1/-1;margin:0 -16px;padding:3px 16px}
-  #gen{grid-column:1;grid-row:3}#sort{grid-column:2;grid-row:3;align-self:start}
-  .chips button{height:38px;border-radius:19px}
+  #filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #filters>.lb,#filters>.chips{display:none}
+  #sD,#sG{display:block}#sort{grid-column:3}
+  #filters select{width:100%;min-width:0;padding:0 6px;font-size:14px;text-overflow:ellipsis}
+  #filters select.set{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
   #gen .ctl{height:40px}
   #wall{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 12px;padding-top:16px}
   .cap{font-size:12px;padding-top:6px}
@@ -160,6 +168,7 @@ dialog::backdrop{background:#0007}
   #album>img{display:none}#aX{left:auto;right:8px}
   .info h2{font-size:22px}
   .acts>*{min-height:44px;border-radius:22px}
+  #gBtn{min-height:44px}#gEd :is(select,button){height:44px;border-radius:22px}#gEd select{font-size:16px;border-radius:8px}
   #aL{columns:1}#aL button{min-height:44px;font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -200,11 +209,13 @@ dialog::backdrop{background:#0007}
         <label><input type="checkbox" id="fEp">Incluir EPs<span id="nEp"></span></label>
         <label><input type="checkbox" id="fComp">Incluir compilados<span id="nComp"></span></label>
         <button id="sync">Actualizar biblioteca</button>
+        <button id="cOpen">Sincronizar equipos<span id="cDot"></span></button>
         <button id="out">Desconectar</button>
       </div></details>
     </div>
   </header>
   <section id="filters" aria-label="Filtros">
+    <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select>
     <span class="lb">Década</span><div class="chips" id="fD" role="group" aria-label="Década"></div>
     <select id="sort" class="ctl" aria-label="Ordenar">
       <option value="added">Recién guardados</option><option value="artist">Artista</option>
@@ -219,16 +230,27 @@ dialog::backdrop{background:#0007}
 
 <section id="album" aria-labelledby="aT" hidden>
   <div class="info"><h2 id="aT"></h2><p id="aA"></p><p id="aM"></p>
+    <p id="gLine"><span id="gNow"></span><button id="gBtn" aria-expanded="false" aria-controls="gEd">Corregir género</button></p>
+    <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
+      <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
     <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a></div>
     <ol id="aL"></ol></div>
   <img id="aI" alt="">
   <button class="close" id="aX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.6 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
 </section>
 
-<dialog id="devs" aria-labelledby="dT">
+<dialog id="devs" class="box" aria-labelledby="dT">
   <button class="close" id="dX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
   <h2 id="dT"></h2><p id="dP"></p><div class="list" id="dL"></div>
   <div class="acts"><button id="dRe">Buscar de nuevo</button><a id="dA" target="_blank" rel="noopener">Abrir en Spotify</a></div>
+</dialog>
+<dialog id="cloud" class="box" aria-labelledby="cT">
+  <button class="close" id="cX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
+  <h2 id="cT">Sincronizar equipos</h2><p id="cP"></p>
+  <form id="cF"><label for="cU">Dirección de la planilla, o código de otro equipo</label><input id="cU" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="cK">Clave</label><input id="cK" type="password" autocomplete="off">
+    <button class="ctl solid" id="cGo">Conectar</button></form>
+  <div class="acts" id="cOn"><button id="cNow">Sincronizar ahora</button><button id="cCopy">Copiar código para otro equipo</button><button id="cOff">Dejar de sincronizar</button></div>
 </dialog>
 <div id="toast" role="alert" hidden></div>
 
@@ -342,38 +364,71 @@ const sorts = {added:(a,b) => b.added.localeCompare(a.added), artist:byArtist, n
 function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 
 /* ---------- géneros ----------
-   Salen del artista. Primero se le piden a Spotify, que puede no enviarlos: su documentación ya no lista ese campo.
-   Lo que falte se busca en MusicBrainz solo si la persona toca el botón. */
-const GROUPS = [
-  ["Rock", /rock|grunge|britpop|new wave/], ["Pop", /\bpop\b|britpop|(synth|electro|power)pop/],
-  ["Alternativo e indie", /altern|\bindie|grunge|shoegaz|post-?punk|lo-?fi/], ["Punk", /\bpunk|post-?punk|hardcore(?! hip)|\bemo\b/],
-  ["Metal", /metal|djent/], ["Jazz", /jazz|be-?bop|\bswing\b|big band/], ["Blues", /blues/],
-  ["Soul, funk y R&B", /soul|funk|r&b|motown|\bdisco\b|gospel/], ["Hip hop", /hip.?hop|\brap\b|\btrap\b/],
-  ["Electrónica", /electronic|electro\b|electroni|electropop|synth|house|techno|trance|ambient|\bidm\b|downtempo|trip.?hop|drum (and|&|n) bass|dubstep|\bdance\b|big beat/],
-  ["Reggae y ska", /reggae(?!ton)|\bska\b|\bdub\b|dancehall|rocksteady/],
-  ["Folk y country", /\bfolk\b|country|americana|bluegrass|songwriter|cantautor|trova/],
-  ["Latina", /latin|salsa|cumbia|bolero|reggaeton|\bmpb\b|samba|bossa|bachata|flamenco|merengue|tropicalia/],
-  ["Tango y folklore", /tango|folklor|folclor|chacarera|chamame|zamba|milonga|nueva cancion/],
-  ["Clásica y cine", /classical|clasica|baroque|orchestra|^opera|soundtrack|\bscore\b/]
+   Cada álbum queda en un solo género principal. Sale de los votos que tiene cada etiqueta del artista en MusicBrainz.
+   Cada etiqueta suma en un único grupo (la primera regla que coincide) y las muy genéricas pesan menos. */
+const RULES = [
+  ["Tango y folklore", /tango|folklor|folclor|chacarera|chamame|zamba|milonga|nueva cancion|nuevo cancionero/],
+  ["Rock", /latin rock|rock en espanol|argentin\w* rock/], ["Latina", /^latin$|latin pop|latin ballad/, .4],
+  ["Latina", /latin|salsa|cumbia|bolero|reggaeton|\bmpb\b|samba|bossa|bachata|flamenco|merengue|tropicalia|cuban/],
+  ["Soul, funk y R&B", /acid jazz/], ["Rock", /(rap|funk|soul|jazz|blues|electronic|pop|country)[ -]?rock|rockabilly|rock (and|&|n) roll/],
+  ["Metal", /metal|djent/],
+  ["Hip hop", /hip.?hop|\brap\b|\btrap\b|\bdrill\b|grime|boom bap/],
+  ["Reggae y ska", /reggae|\bska\b|\bdub\b|dancehall|rocksteady/],
+  ["Alternativo e indie", /post-?punk|art punk|britpop|grunge|shoegaz|slowcore|dream pop|noise rock|(alternative|indie) (rock|pop|dance)|rock and indie|^alternative$|^indie$|lo-?fi|garage rock revival|madchester|jangle/],
+  ["Punk", /punk|hardcore|\bemo\b/],
+  ["Folk y country", /singer.?songwriter|cantautor/, .4], ["Folk y country", /folk(?!tronica)|country|americana|bluegrass/],
+  ["Soul, funk y R&B", /soul|funk|r&b|\brnb\b|motown|disco\b|gospel|new jack swing/],
+  ["Jazz", /jazz|\bbop\b|bebop|\bswing\b|big band/], ["Blues", /blues/],
+  ["Clásica y cine", /classical|clasica|baroque(?! pop)|orchestra|^opera|soundtrack|\bscore\b|composer/],
+  ["Electrónica", /electro|synth|house|techno|trance|ambient|\bidm\b|downtempo|trip.?hop|drum (and|&|n) bass|dubstep|^dance( music)?$|big beat|folktronica|indietronica|dark ?wave/],
+  ["Rock", /^rock$|^classic rock$/, .8], ["Rock", /rock|new wave|heavy psych|merseybeat|british invasion/],
+  ["Pop", /^pop$/, .8], ["Pop", /pop\b/]
 ];
+const GROUPS = [...new Set(RULES.map(r => r[0]))].sort((a,b) => a.localeCompare(b));
 const NOGEN = "Sin género";
-let gen = store.get("gen") || {}, searching = "";   // {idArtista: {g:[géneros], mb:1 si ya se buscó en MusicBrainz}}
-const groupsOf = list => { const s = new Set(); for(const g of list){ const t = norm(g).replace(/rhythm (and|&) blues/g,"r&b"); for(const [n,re] of GROUPS) if(re.test(t)) s.add(n); } return [...s]; };
-function tag(){ for(const a of albums){ const g = groupsOf(a.genres || (a.ids || []).flatMap(i => gen[i] ? gen[i].g : [])); a.gr = g.length ? g : [NOGEN]; } }
+function mainGenre(tags){   // tags: [[etiqueta, votos]]; la versión anterior guardaba solo la etiqueta
+  const sum = {}; let top = 0, topG = "";
+  for(const x of tags){
+    const [name, votes] = Array.isArray(x) ? x : [x, 1], t = norm(name).replace(/rhythm (and|&) blues/,"r&b"), rule = RULES.find(r => r[1].test(t));
+    if(!rule) continue;
+    const v = votes * (rule[2] || 1); sum[rule[0]] = (sum[rule[0]] || 0) + v;
+    if(v > top){ top = v; topG = rule[0]; }
+  }
+  if(topG) sum[topG] += top;   // la etiqueta más votada cuenta doble
+  return Object.keys(sum).sort((a,b) => sum[b] - sum[a] || (b === topG) - (a === topG))[0] || "";
+}
+let gen = store.get("gen") || {}, searching = "";   // {idArtista: {g:[[etiqueta, votos]], mb:2 si ya se buscó en MusicBrainz}}
+/* Correcciones a mano: {"al:idÁlbum" o "ar:idArtista": {v:género ("" = automático), t:cuándo}}. Mandan sobre lo automático. */
+let edits = store.get("edits") || {};
+const editOf = a => { for(const k of ["al:" + a.id, ...(a.ids || []).map(i => "ar:" + i)]) if(edits[k] && edits[k].v) return edits[k].v; return ""; };
+const autoOf = a => { for(const g of a.genres ? [a.genres] : (a.ids || []).map(i => gen[i] ? gen[i].g : [])){ const m = mainGenre(g); if(m) return m; } return NOGEN; };
+function setGenre(a, scope, v){   // scope: "al" solo este álbum, "ar" todo el artista, "" volver al automático
+  const put = (k,v) => { if(v || edits[k]) edits[k] = {v, t:Date.now()}; };
+  if(scope === "al") put("al:" + a.id, v);
+  else{ const one = a.ids[0]; for(const x of scope ? albums.filter(x => x.ids[0] === one) : [a]) put("al:" + x.id, ""); for(const i of scope ? [one] : a.ids) put("ar:" + i, v); }
+  if(!demo){ store.set("edits", edits); cloudSoon(); }
+  $("gEd").hidden = true; render(); if(isOpen){ showGenre(); $("gBtn").focus({preventScroll:true}); }
+  toast((scope === "al" ? "“" + a.name + "”" : a.artist) + ": " + a.gr + ".");
+}
+function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); }
 const chunk = (l,n) => Array.from({length:Math.ceil(l.length/n)}, (_,i) => l.slice(i*n, i*n+n));
 async function spotifyGenres(){
   if(demo) return;
   const ids = [...new Set(albums.flatMap(a => a.ids || []))].filter(i => !gen[i]);
-  if(!ids.length) return;
+  if(!ids.length) return moreGenres();
   try{
     for(const c of chunk(ids,50)){
       const j = await api("/artists?ids=" + c.join(","));
       for(const x of (j && j.artists) || []) if(x) gen[x.id] = {g:x.genres || []};
     }
   }catch(e){ if(e.expired) return fail(e); }   // sin géneros la app sigue andando: quedan en "Sin género"
-  store.set("gen", gen); render();
+  store.set("gen", gen); render(); moreGenres();
 }
-const noGenre = () => [...new Set(albums.filter(a => a.gr[0] === NOGEN).flatMap(a => a.ids || []))].filter(i => !(gen[i] && gen[i].mb));
+/* Faltan: artistas sin género todavía no buscados, y los que buscó la versión anterior, que no guardaba los votos. */
+const noGenre = () => { const none = new Set(albums.filter(a => a.gr === NOGEN).flatMap(a => a.ids || []));
+  return [...new Set(albums.flatMap(a => a.ids || []))].filter(i => gen[i] && gen[i].mb ? gen[i].mb < 2 : none.has(i)); };
+// Si la persona ya aceptó buscar en MusicBrainz una vez, lo que falte se busca solo.
+const moreGenres = () => { if(Object.values(gen).some(g => g.mb) && noGenre().length) mbGenres(); };
 let mbLast = 0;
 async function mb(path, tries = 0){   // MusicBrainz admite un pedido por segundo
   await wait(Math.max(0, mbLast + 1200 - Date.now())); mbLast = Date.now();
@@ -400,43 +455,87 @@ async function mbGenres(){
       const tags = {}, mbids = [...new Set(pairs.map(p => p[1]))];
       for(const m of chunk(mbids,50)){
         const s = await mb("artist?limit=100&query=" + encodeURIComponent("arid:(" + m.join(" OR ") + ")"));
-        for(const x of s.artists || []){ const t = (x.tags || []).filter(t => t.count > 0), top = Math.max(0, ...t.map(t => t.count)); tags[x.id] = t.filter(t => t.count >= top * .25).map(t => t.name); }
+        for(const x of s.artists || []){ const t = (x.tags || []).filter(t => t.count > 0); tags[x.id] = t.sort((a,b) => b.count - a.count).slice(0,20).map(t => [t.name, t.count]); }
       }
-      for(const i of c) gen[i] = {g:pairs.filter(p => p[0] === i).flatMap(p => tags[p[1]] || []), mb:1};
-      done += c.length; store.set("gen", gen);
+      for(const i of c) gen[i] = {g:pairs.filter(p => p[0] === i).flatMap(p => tags[p[1]] || []), mb:2};
+      done += c.length; store.set("gen", gen); if(!isOpen) render();
     }
   }catch(e){ toast(e.message); }
   searching = ""; render();
 }
 function showGen(){
-  const base = inUse(), n = base.filter(a => a.gr[0] === NOGEN).length;
-  $("gen").hidden = !searching && (!n || syncing);
+  const base = inUse(), n = base.filter(a => a.gr === NOGEN).length;
+  $("genB").hidden = !!searching || !(n && (demo || noGenre().length));
+  $("gen").hidden = !searching && ($("genB").hidden || syncing);
   $("genT").textContent = searching || (n === 1 ? "1 álbum sin género." : n + " de " + base.length + " álbumes sin género.");
-  $("genB").hidden = !!searching || !(demo || noGenre().length);
+}
+
+/* ---------- correcciones compartidas entre equipos ----------
+   Una planilla privada de Google las guarda. La dirección y la clave se escriben en cada equipo y no están en este archivo. */
+let cloud = store.get("cloud"), cloudBusy = false, cloudT, cloudErr = "";
+const CLOUD_URL = /^https:\/\/script\.google\.com\/(a\/)?(macros\/)?([\w.-]+\/)*exec$/;
+const nameOf = id => { const a = albums.find(a => id === "al:" + a.id || (a.ids && id === "ar:" + a.ids[0])); return !a ? "" : id.startsWith("al:") ? a.name + " (" + a.artist + ")" : a.artist; };
+const cloudSoon = () => { clearTimeout(cloudT); cloudT = setTimeout(cloudSync, 1500); };
+async function cloudSync(){
+  if(!cloud || demo) return false;
+  if(cloudBusy){ cloudSoon(); return false; }
+  cloudBusy = true; cloudErr = ""; showCloud();
+  try{
+    const cambios = Object.entries(edits).filter(([,e]) => !e.s).map(([id,e]) => ({id, campo:"genero", valor:e.v, nombre:nameOf(id), t:e.t}));
+    let j;   // sin encabezados propios: así el navegador no hace una consulta previa, que Apps Script no contesta
+    try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, cambios})})).json(); }
+    catch{ throw new Error(navigator.onLine === false ? "Sin internet: los cambios se suben después." : "No se pudo llegar a la planilla. Revisar la dirección y que el acceso sea para “Cualquier persona”."); }
+    if(j.error) throw new Error(j.error === "clave" ? "La clave no coincide con la de la planilla." : "La planilla respondió con un error: " + j.error);
+    let changed = false;
+    for(const f of j.filas) if(f.campo === "genero" && /^(al|ar):/.test(f.id)){
+      const mine = edits[f.id], v = f.valor.trim();
+      if(!mine || f.t >= mine.t){ if(!mine ? v : mine.v !== v) changed = true; edits[f.id] = {v, t:f.t, s:1}; }
+    }
+    store.set("edits", edits); cloud.t = Date.now(); store.set("cloud", cloud);
+    if(changed && !$("app").hidden) render();
+  }catch(e){ cloudErr = e.message; }
+  cloudBusy = false; showCloud(); return !cloudErr;
+}
+function showCloud(){
+  $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+    cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
+}
+async function cloudConnect(e){
+  e.preventDefault(); if(demo) return toast("En la demo no se sincroniza.");
+  let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
+  if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
+  if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
+  cloud = {u, k}; for(const x of Object.values(edits)) delete x.s;   // una planilla nueva recibe todo
+  if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
+  else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
 
 /* ---------- muro ---------- */
 const inUse = () => albums.filter(a => a.type === "album" || (prefs.ep && isEp(a)) || (prefs.comp && a.type === "compilation"));
 const decade = a => /^\d{4}/.test(a.date) ? a.date.slice(0,3) + "0" : "";
 const decadeName = d => (d < "2000" ? d.slice(2) : d) + "s";
-function chips(box, list, name, sel, order, set){
+function chips(box, pick, list, name, sel, order, set){
   const n = {}; for(const a of list) for(const k of [].concat(name(a))) if(k) n[k] = (n[k] || 0) + 1;
   if(sel && !n[sel]) n[sel] = 0;
-  const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, x = box.scrollLeft;
-  box.replaceChildren(...["", ...Object.keys(n).sort((a,b) => order(a,b,n))].map(k => {
+  const keys = Object.keys(n).sort((a,b) => order(a,b,n));
+  pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? pick.getAttribute("aria-label") : (pick.id === "sD" ? decadeName(k) : k) + " (" + n[k] + ")"); o.value = k; return o; }));
+  pick.value = sel; pick.classList.toggle("set", !!sel); pick.onchange = () => { set(pick.value); render(); };
+  const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  box.replaceChildren(...["", ...keys].map(k => {
     const b = el("button", null, !k ? (box.id === "fD" ? "Todas" : "Todos") : box.id === "fD" ? decadeName(k) : k); b.dataset.k = k;
     if(k) b.append(el("small", null, n[k])); b.setAttribute("aria-pressed", k === sel);
     b.onclick = () => { set(k === sel ? "" : k); render(); }; return b; }));
-  box.scrollLeft = x; if(had !== null){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
+  if(had !== null){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
 }
 function render(){
   tag();
   const words = norm($("q").value).split(/\s+/).filter(Boolean), base = inUse();
   const found = base.filter(a => { const h = norm(a.name + " " + a.artist + " " + a.date.slice(0,4)); return words.every(w => h.includes(w)); });
-  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr.includes(fGen), some = words.length || fDec || fGen;
+  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, some = words.length || fDec || fGen;
   shown = found.filter(a => inD(a) && inG(a)).sort(sorts[prefs.sort] || sorts.added);
-  chips($("fD"), found.filter(inG), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
-  chips($("fG"), found.filter(inD), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
+  chips($("fD"), $("sD"), found.filter(inG), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
+  chips($("fG"), $("sG"), found.filter(inD), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
   $("filters").hidden = !base.length; showGen();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
@@ -449,8 +548,9 @@ function render(){
     const c = el("span","cap"); c.append(el("b",null,a.name), el("i",null,a.artist));
     b.append(i,c); f.append(b);
   }
+  if(isOpen) document.body.append($("album"));   // si no, se perdería al rehacer el muro
   $("wall").replaceChildren(f);
-  if(isOpen){ if(shown.some(a => a.id === current.id)) place(); else closeAlbum(); }
+  if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); } else closeAlbum(); }
   mark();
   const em = $("empty"); em.hidden = shown.length > 0 || syncing;
   if(!em.hidden){
@@ -504,10 +604,10 @@ async function openAlbum(a, random){
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
   const meta = n => [a.date.slice(0,4), a.n + (a.n === 1 ? " tema" : " temas"), n].filter(Boolean).join(", ");
   $("aM").textContent = meta(); $("aI").src = a.l || a.s; $("aLink").href = a.link; $("aLink").hidden = demo; $("aAgain").hidden = !random;
-  $("aL").replaceChildren();
+  $("aL").replaceChildren(); $("gEd").hidden = true;
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
-  place(); $("aPlay").focus({preventScroll:true});
+  showGenre(); place(); $("aPlay").focus({preventScroll:true});
   recOf(a).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
   tint(a.s).then(c => { if(current === a) paint(c); });
   try{
@@ -517,6 +617,11 @@ async function openAlbum(a, random){
       b.append(el("span",null,i+1), el("span",null,t.name), el("span",null,mmss(t.ms))); b.onclick = () => play(a,i); li.append(b); return li; }));
     mark();
   }catch(e){ fail(e); }
+}
+function showGenre(){
+  const a = current; $("gNow").textContent = a.gr + (editOf(a) ? " (corregido)" : ""); $("gBtn").setAttribute("aria-expanded", !$("gEd").hidden);
+  $("gAuto").hidden = !editOf(a); $("gAr").hidden = !(a.ids && a.ids.length);
+  $("gSel").replaceChildren(...[...new Set([...GROUPS, ...albums.map(x => x.gr).filter(g => g !== NOGEN)])].map(g => { const o = el("option", null, g); o.value = g; return o; })); $("gSel").value = a.gr === NOGEN ? GROUPS[0] : a.gr;
 }
 const closeAlbum = () => { if(!isOpen) return; hideAlbum(); if(history.state && history.state.album) history.back(); };
 function hideAlbum(){
@@ -608,7 +713,7 @@ function demoData(){
       `<path d="M0 ${100+r}q75-80 150 0t150 0V300H0z" fill="${b}"/><path d="M0 ${170+r/2}q75-60 150 0t150 0V300H0z" fill="${c}"/>`][k];
     const s = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><path d="M0 0h300v300H0z" fill="${a}"/>${g}</svg>`);
     const n = i === 21 ? 4 : 7 + i%4;
-    return {id:"d"+i, uri:"d"+i, name, artist, date:String(1971 + i*17%55), genres:D[artist], type:i === 21 ? "single" : i === 22 ? "compilation" : "album", n, added:String(1000-i), s, l:s, link:"#",
+    return {id:"d"+i, ids:[artist], uri:"d"+i, name, artist, date:String(1971 + i*17%55), genres:D[artist], type:i === 21 ? "single" : i === 22 ? "compilation" : "album", n, added:String(1000-i), s, l:s, link:"#",
       tracks:Array.from({length:n},(_,j) => ({name:T[(i+j)%10], ms:150000+((i*7+j*13)%17)*11000, uri:"d"+i+":"+j}))};
   });
 }
@@ -628,24 +733,30 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { demo = true; albums = demoData(); clearFilters(); showApp(); };
+$("demo").onclick = () => { demo = true; edits = {}; albums = demoData(); clearFilters(); showApp(); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
 $("q").oninput = render; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
 $("sort").value = prefs.sort; $("fBare").checked = prefs.bare; $("fEp").checked = prefs.ep; $("fComp").checked = prefs.comp;
 const pref = (id,k,p) => $(id).onchange = e => { prefs[k] = e.target[p]; store.set("prefs", prefs); render(); };
 pref("sort","sort","value"); pref("fBare","bare","checked"); pref("fEp","ep","checked"); pref("fComp","comp","checked");
 $("genB").onclick = mbGenres;
+$("cOpen").onclick = () => { $("more").open = false; showCloud(); $("cloud").showModal(); }; $("cX").onclick = () => $("cloud").close(); $("cF").onsubmit = cloudConnect;
+$("cNow").onclick = cloudSync; $("cOff").onclick = () => { cloud = null; cloudErr = ""; store.del("cloud"); showCloud(); };
+$("cCopy").onclick = async () => { try{ await navigator.clipboard.writeText(cloud.u + "#" + cloud.k); toast("Código copiado. Incluye la clave: pegarlo solo en equipos propios."); }catch{ toast("El navegador no permitió copiar."); } };
+addEventListener("online", cloudSync);
+$("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(!$("gEd").hidden) $("gSel").focus({preventScroll:true}); };
+$("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
 $("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
-document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !$("devs").open) closeAlbum(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
 addEventListener("popstate", () => { if(isOpen) hideAlbum(); });
 history.scrollRestoration = "manual";
 addEventListener("resize", () => { if(isOpen) place(); if(np) showNow(); });
 $("pp").onclick = () => control("pp"); $("next").onclick = () => control("next"); $("prev").onclick = () => control("prev");
 $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, a = albums.find(x => x.id === id); a ? openAlbum(a) : toast("Este álbum no está en la biblioteca."); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden) poll(); });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
 
 (async () => {
   const p = new URLSearchParams(location.search);
@@ -663,7 +774,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
     return;
   }
   const lib = store.get("lib"); if(lib) albums = lib.a;
-  showApp(); poll();
+  showApp(); poll(); cloudSync();
   // Una biblioteca guardada por la versión anterior no trae los artistas: se vuelve a leer.
   if(!lib || lib.a.some(a => !a.ids) || Date.now() - lib.t > 3600e3) sync(); else spotifyGenres();
 })();
