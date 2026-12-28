@@ -187,8 +187,8 @@ svg{width:22px;height:22px;fill:currentColor;display:block}
 
 <script>
 "use strict";
-/* Opcional: pegar acá el Client ID para no tener que escribirlo en cada equipo. Nunca el Client Secret. */
-const CLIENT_ID = "";
+/* Client ID de la app de Spotify. No es secreto. Nunca poner acá el Client Secret. */
+const CLIENT_ID = "1008de46f7344651a9aef134c69b3dcb";
 
 const $ = id => document.getElementById(id);
 const API = "https://api.spotify.com/v1", AUTH = "https://accounts.spotify.com";
@@ -455,6 +455,7 @@ function showSetup(msg){
   np = null; showNow(); $("app").hidden = true; $("setup").hidden = false; $("cid").value = clientId();
   const embedded = window.top !== window, ok = !embedded && (location.protocol === "https:" || location.hostname === "127.0.0.1");
   $("redir").value = ok ? REDIRECT : "Aparece al publicar la página";
+  $("steps").hidden = !!CLIENT_ID;
   $("copy").disabled = $("connect").disabled = $("cid").disabled = !ok; $("connect").hidden = !ok; $("demo").classList.toggle("solid", !ok);
   $("warn").hidden = ok && !msg;
   $("warn").textContent = msg || "Esta copia muestra solo la demo. Para conectar Spotify, la página tiene que estar publicada en una dirección https.";
@@ -462,7 +463,7 @@ function showSetup(msg){
 function showApp(){ $("setup").hidden = true; $("app").hidden = false; render(); }
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
-$("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); login(); };
+$("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
 $("demo").onclick = () => { demo = true; albums = demoData(); showApp(); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(b) openAlbum(albums.find(a => a.id === b.dataset.id)); };
 $("q").oninput = render; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
@@ -470,7 +471,7 @@ $("sort").value = prefs.sort; $("fTitles").checked = prefs.titles; $("fEp").chec
 const pref = (id,k,p) => $(id).onchange = e => { prefs[k] = e.target[p]; store.set("prefs", prefs); render(); };
 pref("sort","sort","value"); pref("fTitles","titles","checked"); pref("fEp","ep","checked"); pref("fComp","comp","checked");
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); } demo = false; albums = []; showSetup(); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.set("off", 1); } demo = false; albums = []; showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 $("album").addEventListener("cancel", e => { if(e.target === $("album")){ e.preventDefault(); closeAlbum(); } });
@@ -489,7 +490,12 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
     try{ await token({grant_type:"authorization_code", code:p.get("code"), redirect_uri:REDIRECT, code_verifier:s.verifier}); }
     catch(e){ return showSetup("Spotify rechazó la conexión: " + e.message); }
   }
-  if(!store.get("tok")) return showSetup();
+  if(!store.get("tok")){
+    showSetup();
+    // Con el Client ID fijo se conecta sola, salvo que la persona haya tocado "Desconectar".
+    if(CLIENT_ID && !store.get("off") && !$("connect").hidden) login();
+    return;
+  }
   const lib = store.get("lib"); if(lib) albums = lib.a;
   showApp(); poll();
   if(!lib || Date.now() - lib.t > 3600e3) sync();
