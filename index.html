@@ -51,13 +51,13 @@ summary::-webkit-details-marker{display:none}
 #filters{padding:14px var(--pad) 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:start}
 #filters>.lb{line-height:38px;color:var(--soft);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:3px}
-#sD,#sG{display:none}
+#sD,#sG,#sT{display:none}
 .chips button{flex:none;height:32px;padding:0 13px;border-radius:16px;background:var(--top);border:1px solid transparent;font-variant-numeric:tabular-nums}
 .chips button:hover{background:var(--hit)}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .chips small{font-size:12px;opacity:.72;margin-left:5px}
 #sort{grid-column:3;grid-row:1;padding:0 8px}
-#fG{grid-column:2/4}
+#fG,#fT{grid-column:2/4}
 #gen{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--soft);font-size:13px}
 #gen .ctl{height:32px;color:var(--ink)}
 
@@ -89,6 +89,15 @@ summary::-webkit-details-marker{display:none}
 #gEd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:12px;border:1px solid color-mix(in srgb,var(--on) 35%,transparent);border-radius:10px}
 #gEd :is(select,button){height:36px;padding:0 12px;border:1px solid var(--on);border-radius:18px;font-size:14px}
 #gEd select{background:var(--on);color:var(--cover);border-radius:8px}
+/* Etiquetas del álbum */
+#tNow,#tEd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tNow{margin-top:6px}
+#tNow button,#tSug button{display:inline-flex;align-items:center;gap:7px;min-height:32px;max-width:100%;padding:0 13px;border:1px solid var(--on);border-radius:16px;font-size:13px;text-align:left;overflow-wrap:anywhere}
+#tNow .t{background:var(--on);color:var(--cover);font-weight:600;padding-right:10px}#tNow .t svg{width:11px;height:11px;flex:none}
+#album #tBtn{border-color:transparent;padding:0;text-decoration:underline;text-underline-offset:3px}
+#tEd{margin-top:8px;padding:12px;border:1px solid color-mix(in srgb,var(--on) 35%,transparent);border-radius:10px}
+#tSug{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+#tF{display:flex;gap:8px;width:100%;max-width:420px}#tI{flex:1;min-width:0;height:36px;padding:0 12px;background:var(--on);color:var(--cover);border:0;border-radius:8px}
+#tI::placeholder{color:inherit;opacity:.75}#tF button{height:36px;padding:0 14px;border:1px solid var(--on);border-radius:18px;font-size:14px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;align-items:center}
 .acts>*{min-height:38px;padding:0 16px;border:1px solid var(--on);border-radius:19px;display:inline-flex;align-items:center;text-decoration:none}
 .acts .play{background:var(--on);color:var(--cover);font-weight:650;gap:7px}
@@ -178,7 +187,8 @@ dialog::backdrop{background:#0007}
   #add{margin-top:calc(12px + env(safe-area-inset-top));padding:18px 16px 0}#nL{margin:0 -16px;padding:0 16px 16px}
   #filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   #filters>.lb,#filters>.chips{display:none}
-  #sD,#sG{display:block}#sort{grid-column:3}
+  #sD,#sG,#sT{display:block}#sort{grid-column:3}
+  #filters.tagged{grid-template-columns:repeat(2,minmax(0,1fr))}#filters.tagged #sort{grid-column:auto;grid-row:auto}
   #filters select{width:100%;min-width:0;padding:0 6px;font-size:14px;text-overflow:ellipsis}
   #filters select.set{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
   #gen .ctl{height:40px}
@@ -189,6 +199,7 @@ dialog::backdrop{background:#0007}
   .info h2{font-size:22px}
   .acts>*{min-height:44px;border-radius:22px}
   #gBtn{min-height:44px}#gEd :is(select,button){height:44px;border-radius:22px}#gEd select{font-size:16px;border-radius:8px}
+  #tNow button,#tSug button{min-height:44px;border-radius:22px}#tI{height:44px;font-size:16px}#tF button{height:44px;border-radius:22px}
   #aL{columns:1}#aL li{font-size:15px}#aF a{display:inline-block;padding:8px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -238,13 +249,14 @@ dialog::backdrop{background:#0007}
     </div>
   </header>
   <section id="filters" aria-label="Filtros">
-    <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select>
+    <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select><select id="sT" class="ctl" aria-label="Etiqueta" hidden></select>
     <span class="lb">Década</span><div class="chips" id="fD" role="group" aria-label="Década"></div>
     <select id="sort" class="ctl" aria-label="Ordenar">
       <option value="added">Recién guardados</option><option value="artist">Artista</option>
       <option value="new">Más nuevos</option><option value="old">Más viejos</option>
     </select>
     <span class="lb">Género</span><div class="chips" id="fG" role="group" aria-label="Género"></div>
+    <span class="lb" id="lT" hidden>Etiqueta</span><div class="chips" id="fT" role="group" aria-label="Etiqueta" hidden></div>
     <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
   </section>
   <main id="wall"></main>
@@ -256,6 +268,9 @@ dialog::backdrop{background:#0007}
     <p id="gLine"><span id="gNow"></span><button id="gBtn" aria-expanded="false" aria-controls="gEd">Corregir género</button></p>
     <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
+    <div id="tNow" role="group" aria-label="Etiquetas"></div>
+    <div id="tEd" hidden><div id="tSug" role="group" aria-label="Etiquetas ya usadas"></div>
+      <form id="tF"><input id="tI" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Ej.: A escuchar" aria-label="Nueva etiqueta"><button>Agregar</button></form></div>
     <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><button id="aRm">Quitar de la biblioteca</button></div>
     <div id="aW" hidden><p id="aS" role="status"></p><button id="aRe">Probar de nuevo</button></div>
     <ol id="aL"></ol><div id="aD" hidden></div><p id="aF" hidden></p></div>
@@ -308,7 +323,7 @@ const store = {
   set(k,v){ mem[k] = v; try{ localStorage.setItem("alb." + k, JSON.stringify(v)); }catch{} },
   del(k){ delete mem[k]; try{ localStorage.removeItem("alb." + k); }catch{} }
 };
-let fDec = "", fGen = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
+let fDec = "", fGen = "", fTag = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
 let prefs = Object.assign({sort:"added", bare:false, ep:false, comp:false, fill:true}, store.get("prefs"));
 const clientId = () => CLIENT_ID || store.get("cid") || "";
 
@@ -456,7 +471,54 @@ function setGenre(a, scope, v){   // scope: "al" solo este álbum, "ar" todo el 
   $("gEd").hidden = true; render(); if(isOpen){ showGenre(); $("gBtn").focus({preventScroll:true}); }
   toast((scope === "al" ? "“" + a.name + "”" : a.artist) + ": " + a.gr + ".");
 }
-function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); }
+function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); readTags(); }
+
+/* ---------- etiquetas ----------
+   {"al:idÁlbum|clave": {v:nombre ("" = quitada), t:cuándo, s:1 si ya está en la planilla}}. Una entrada por álbum y etiqueta: así dos equipos
+   pueden etiquetar el mismo disco sin pisarse. La clave ignora mayúsculas y acentos; se muestra el nombre escrito más recientemente. */
+let tags = store.get("tags") || {}, tagNames = new Map();
+const tagKey = s => norm(s).replace(/\s+/g," ").trim(), byName = (a,b) => a.localeCompare(b, "es", {numeric:true});
+function readTags(){
+  tagNames = new Map(); const by = new Map();
+  for(const [k,e] of Object.entries(tags).sort((a,b) => a[1].t - b[1].t)) if(e.v){
+    const id = k.slice(3, k.indexOf("|")), n = tagKey(e.v); tagNames.set(n, e.v);
+    if(!by.has(id)) by.set(id, new Set()); by.get(id).add(n);
+  }
+  for(const a of albums) a.tags = [...(by.get(a.id) || [])].map(n => tagNames.get(n)).sort(byName);
+  if(fTag) fTag = tagNames.get(tagKey(fTag)) || fTag;
+}
+function setTag(a, name, on){
+  name = name.replace(/\s+/g," ").trim().replace(/^'/,"’");   // la planilla se come un apóstrofo inicial
+  const n = tagKey(name), id = "al:" + a.id + "|"; if(!n) return false;
+  const put = (k,v) => { tags[k] = {v, t:Math.max(Date.now(), tags[k] ? tags[k].t + 1 : 0)}; };
+  if(on) put(id + n, tagNames.get(n) || name);
+  else for(const k of Object.keys(tags)) if(k.startsWith(id) && tagKey(tags[k].v) === n) put(k, "");
+  if(!demo){ store.set("tags", tags); cloudSoon(); }
+  render(); return true;
+}
+function showTags(){
+  const a = current, ed = !$("tEd").hidden, X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
+  let more = $("tBtn"); const had = document.activeElement === more;
+  if(!more){ more = el("button"); more.id = "tBtn"; more.setAttribute("aria-controls","tEd"); more.onclick = editTags; }
+  more.textContent = ed ? "Listo" : a.tags.length ? "Agregar otra" : "Agregar etiqueta"; more.setAttribute("aria-expanded", ed);
+  $("tNow").replaceChildren(...a.tags.map(t => {
+    const b = el("button","t",t); b.insertAdjacentHTML("beforeend", X); b.title = "Quitar etiqueta"; b.setAttribute("aria-label", "Quitar etiqueta " + t);
+    b.onclick = () => { setTag(a, t, false); if(isOpen) $("tBtn").focus({preventScroll:true}); else toast("“" + a.name + "” ya no tiene la etiqueta “" + t + "”."); }; return b; }), more);
+  if(had) more.focus({preventScroll:true});
+  const rest = [...new Set(albums.flatMap(x => x.tags))].filter(t => !a.tags.includes(t)).sort(byName);
+  $("tSug").hidden = !rest.length;
+  $("tSug").replaceChildren(...rest.map(t => { const b = el("button",null,"+ " + t); b.setAttribute("aria-label", "Agregar etiqueta " + t);
+    b.onclick = () => { setTag(a, t, true); if(isOpen) $("tBtn").focus({preventScroll:true}); }; return b; }));
+}
+function editTags(){
+  const open = $("tEd").hidden; $("tEd").hidden = !open; $("tI").value = ""; showTags();
+  if(open && ($("tSug").hidden || matchMedia("(hover:hover)").matches)) $("tI").focus({preventScroll:true});   // en el teléfono el teclado taparía las ya usadas
+}
+function addTyped(e){
+  e.preventDefault(); const v = $("tI").value; if(!tagKey(v)) return $("tI").focus();
+  if(current.tags.some(t => tagKey(t) === tagKey(v))) toast("Este álbum ya tiene esa etiqueta."); else setTag(current, v, true);
+  $("tI").value = ""; $("tI").focus({preventScroll:true});
+}
 const chunk = (l,n) => Array.from({length:Math.ceil(l.length/n)}, (_,i) => l.slice(i*n, i*n+n));
 /* Los géneros no se piden a Spotify: ya no los informa y cada artista gasta un pedido del límite.
    Faltan: artistas sin género todavía no buscados, y los que buscó la versión anterior, que no guardaba los votos. */
@@ -515,6 +577,7 @@ function showGen(){
 
 /* ---------- correcciones compartidas entre equipos ----------
    Una planilla privada de Google las guarda. La dirección y la clave se escriben en cada equipo y no están en este archivo. */
+const TAG = "etiqueta:";   // en la planilla: campo "etiqueta:clave", valor = nombre de la etiqueta
 let cloud = store.get("cloud"), cloudBusy = false, cloudT, cloudErr = "";
 const CLOUD_URL = /^https:\/\/script\.google\.com\/(a\/)?(macros\/)?([\w.-]+\/)*exec$/;
 const nameOf = id => { const a = albums.find(a => id === "al:" + a.id || (a.ids && id === "ar:" + a.ids[0])); return !a ? "" : id.startsWith("al:") ? a.name + " (" + a.artist + ")" : a.artist; };
@@ -524,24 +587,26 @@ async function cloudSync(){
   if(cloudBusy){ cloudSoon(); return false; }
   cloudBusy = true; cloudErr = ""; showCloud();
   try{
-    const cambios = Object.entries(edits).filter(([,e]) => !e.s).map(([id,e]) => ({id, campo:"genero", valor:e.v, nombre:nameOf(id), t:e.t}));
+    const fresh = (o, f) => Object.entries(o).filter(([,e]) => !e.s).map(([k,e]) => { const [id, campo] = f(k); return {id, campo, valor:e.v, nombre:nameOf(id), t:e.t}; });
+    const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; })];
     let j;   // sin encabezados propios: así el navegador no hace una consulta previa, que Apps Script no contesta
     try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, cambios})})).json(); }
     catch{ throw new Error(navigator.onLine === false ? "Sin internet: los cambios se suben después." : "No se pudo llegar a la planilla. Revisar la dirección y que el acceso sea para “Cualquier persona”."); }
     if(j.error) throw new Error(j.error === "clave" ? "La clave no coincide con la de la planilla." : "La planilla respondió con un error: " + j.error);
     let changed = false;
-    for(const f of j.filas) if(f.campo === "genero" && /^(al|ar):/.test(f.id)){
-      const mine = edits[f.id], v = f.valor.trim();
-      if(!mine || f.t >= mine.t){ if(!mine ? v : mine.v !== v) changed = true; edits[f.id] = {v, t:f.t, s:1}; }
+    const take = (o, k, f) => { const mine = o[k], v = f.valor.trim(); if(!mine || f.t >= mine.t){ if(!mine ? v : mine.v !== v) changed = true; o[k] = {v, t:f.t, s:1}; } };
+    for(const f of j.filas){
+      if(f.campo === "genero" && /^(al|ar):/.test(f.id)) take(edits, f.id, f);
+      else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
     }
-    store.set("edits", edits); cloud.t = Date.now(); store.set("cloud", cloud);
+    store.set("edits", edits); store.set("tags", tags); cloud.t = Date.now(); store.set("cloud", cloud);
     if(changed && !$("app").hidden) render();
   }catch(e){ cloudErr = e.message; }
   cloudBusy = false; showCloud(); return !cloudErr;
 }
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
-  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las etiquetas y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
     cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
 }
 async function cloudConnect(e){
@@ -549,7 +614,7 @@ async function cloudConnect(e){
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of Object.values(edits)) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -662,14 +727,14 @@ const inUse = () => albums.filter(a => a.type === "album" || (prefs.ep && isEp(a
 const decade = a => /^\d{4}/.test(a.date) ? a.date.slice(0,3) + "0" : "";
 const decadeName = d => (d < "2000" ? d.slice(2) : d) + "s";
 function chips(box, pick, list, name, sel, order, set){
-  const n = {}; for(const a of list) for(const k of [].concat(name(a))) if(k) n[k] = (n[k] || 0) + 1;
+  const n = Object.create(null); for(const a of list) for(const k of [].concat(name(a))) if(k) n[k] = (n[k] || 0) + 1;
   if(sel && !n[sel]) n[sel] = 0;
   const keys = Object.keys(n).sort((a,b) => order(a,b,n));
   pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? pick.getAttribute("aria-label") : (pick.id === "sD" ? decadeName(k) : k) + " (" + n[k] + ")"); o.value = k; return o; }));
   pick.value = sel; pick.classList.toggle("set", !!sel); pick.onchange = () => { set(pick.value); render(); };
   const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   box.replaceChildren(...["", ...keys].map(k => {
-    const b = el("button", null, !k ? (box.id === "fD" ? "Todas" : "Todos") : box.id === "fD" ? decadeName(k) : k); b.dataset.k = k;
+    const b = el("button", null, !k ? (box.id === "fG" ? "Todos" : "Todas") : box.id === "fD" ? decadeName(k) : k); b.dataset.k = k;
     if(k) b.append(el("small", null, n[k])); b.setAttribute("aria-pressed", k === sel);
     b.onclick = () => { set(k === sel ? "" : k); render(); }; return b; }));
   if(had !== null){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
@@ -678,10 +743,12 @@ function render(){
   tag();
   const words = norm($("q").value).split(/\s+/).filter(Boolean), base = inUse();
   const found = base.filter(a => { const h = norm(a.name + " " + a.artist + " " + a.date.slice(0,4)); return words.every(w => h.includes(w)); });
-  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, some = words.length || fDec || fGen;
-  shown = found.filter(a => inD(a) && inG(a)).sort(sorts[prefs.sort] || sorts.added);
-  chips($("fD"), $("sD"), found.filter(inG), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
-  chips($("fG"), $("sG"), found.filter(inD), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
+  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, inT = a => !fTag || a.tags.includes(fTag), some = words.length || fDec || fGen || fTag;
+  shown = found.filter(a => inD(a) && inG(a) && inT(a)).sort(sorts[prefs.sort] || sorts.added);
+  chips($("fD"), $("sD"), found.filter(a => inG(a) && inT(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
+  chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
+  chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a)), a => a.tags, fTag, byName, k => fTag = k);
+  const tagged = !!fTag || base.some(a => a.tags.length); $("lT").hidden = $("fT").hidden = $("sT").hidden = !tagged; $("filters").classList.toggle("tagged", tagged);
   $("filters").hidden = !base.length; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
@@ -694,9 +761,10 @@ function render(){
     const c = el("span","cap"); c.append(el("b",null,a.name), el("i",null,a.artist));
     b.append(i,c); f.append(b);
   }
+  const foc = isOpen && $("album").contains(document.activeElement) ? document.activeElement : null;   // mover el panel quita el foco
   if(isOpen) document.body.append($("album"));   // si no, se perdería al rehacer el muro
   $("wall").replaceChildren(f);
-  if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); } else closeAlbum(); }
+  if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); showTags(); if(foc && foc.isConnected) foc.focus({preventScroll:true}); } else closeAlbum(); }
   mark();
   const em = $("empty"); em.hidden = shown.length > 0 || syncing;
   if(!em.hidden){
@@ -706,7 +774,7 @@ function render(){
     const q = $("q").value.trim(); if(q){ const s = el("button","ctl solid","Buscar “" + q + "” en Spotify"); s.onclick = () => openAdd(q); em.append(s); }
   }
 }
-const clearFilters = () => { $("q").value = fDec = fGen = ""; };
+const clearFilters = () => { $("q").value = fDec = fGen = fTag = ""; };
 
 /* ---------- álbum abierto dentro del muro ---------- */
 let isOpen = false;
@@ -873,10 +941,10 @@ async function openAlbum(a, random){
   current = a; fromRandom = !!random;
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
   $("aM").textContent = meta(a); $("aI").src = a.l || a.s; $("aLink").href = a.link; $("aLink").hidden = demo; $("aAgain").hidden = !random;
-  $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = true;
+  $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = true;
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
-  showGenre(); place(); $("aPlay").focus({preventScroll:true});
+  showGenre(); showTags(); place(); $("aPlay").focus({preventScroll:true});
   recOf(a).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
   tint(a.s).then(c => { if(current.id === a.id) paint(c); });
   showTracks(a);
@@ -1069,7 +1137,7 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
@@ -1085,6 +1153,7 @@ $("cCopy").onclick = async () => { try{ await navigator.clipboard.writeText(clou
 addEventListener("online", cloudSync);
 $("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(!$("gEd").hidden) $("gSel").focus({preventScroll:true}); };
 $("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
+$("tF").onsubmit = addTyped; $("tEd").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editTags(); $("tBtn").focus({preventScroll:true}); } };
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
 $("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("info"); store.del("mbl"); info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
