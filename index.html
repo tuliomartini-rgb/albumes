@@ -97,13 +97,12 @@ summary::-webkit-details-marker{display:none}
 #aW{font-size:14px}#aRe{margin-top:8px;min-height:44px;padding:0 16px;border:1px solid var(--on);border-radius:22px}
 ol{list-style:none;padding:0}
 #aL{columns:270px 2;column-gap:28px}
-#aL li{break-inside:avoid;display:flex;align-items:center}
-#aL .tr{flex:1;min-width:0;display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:6px;width:100%;min-height:34px;align-items:center;padding:5px 8px;text-align:left;font-size:14px;border-radius:6px;font-variant-numeric:tabular-nums}
-#aL button:hover{background:color-mix(in srgb,var(--on) 14%,transparent)}
+#aL li{break-inside:avoid;display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:6px;min-height:30px;align-items:center;padding:4px 8px 4px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#aL li span{overflow-wrap:anywhere}
+#aD{margin-top:18px;max-width:72ch}#aD p{line-height:1.5}#aD p+p{margin-top:10px}#aF{margin-top:12px;font-size:13px}#aF a{text-underline-offset:3px}
 #aL .now{font-weight:700;color:var(--two)}
 .like svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .like[aria-pressed=true] svg{fill:currentColor}
-#aL .like{flex:none;width:38px;min-height:34px;display:grid;place-items:center;border-radius:6px}
 #now .like[aria-pressed=true]{color:var(--acc)}
 .close{position:absolute;right:12px;top:12px;width:40px;height:40px;display:grid;place-items:center;z-index:2;border-radius:50%}
 #aX{right:auto;left:calc(100% - clamp(220px,28vw,360px) - var(--pad) - 80px)}
@@ -190,7 +189,7 @@ dialog::backdrop{background:#0007}
   .info h2{font-size:22px}
   .acts>*{min-height:44px;border-radius:22px}
   #gBtn{min-height:44px}#gEd :is(select,button){height:44px;border-radius:22px}#gEd select{font-size:16px;border-radius:8px}
-  #aL{columns:1}#aL :is(.tr,.like){min-height:44px;font-size:15px}#aL .like{width:44px}
+  #aL{columns:1}#aL li{font-size:15px}#aF a{display:inline-block;padding:8px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -231,6 +230,7 @@ dialog::backdrop{background:#0007}
         <label><input type="checkbox" id="fBare">Ver solo las tapas</label>
         <label><input type="checkbox" id="fEp">Incluir EPs<span id="nEp"></span></label>
         <label><input type="checkbox" id="fComp">Incluir compilados<span id="nComp"></span></label>
+        <label><input type="checkbox" id="fFill">Buscar fichas de a poco<span id="nFill"></span></label>
         <button id="sync">Actualizar biblioteca</button>
         <button id="cOpen">Sincronizar equipos<span id="cDot"></span></button>
         <button id="out">Desconectar</button>
@@ -258,7 +258,7 @@ dialog::backdrop{background:#0007}
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
     <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><button id="aRm">Quitar de la biblioteca</button></div>
     <div id="aW" hidden><p id="aS" role="status"></p><button id="aRe">Probar de nuevo</button></div>
-    <ol id="aL"></ol></div>
+    <ol id="aL"></ol><div id="aD" hidden></div><p id="aF" hidden></p></div>
   <img id="aI" alt="">
   <button class="close" id="aX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.6 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
 </section>
@@ -309,7 +309,7 @@ const store = {
   del(k){ delete mem[k]; try{ localStorage.removeItem("alb." + k); }catch{} }
 };
 let fDec = "", fGen = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
-let prefs = Object.assign({sort:"added", bare:false, ep:false, comp:false}, store.get("prefs"));
+let prefs = Object.assign({sort:"added", bare:false, ep:false, comp:false, fill:true}, store.get("prefs"));
 const clientId = () => CLIENT_ID || store.get("cid") || "";
 
 let tt;
@@ -355,7 +355,7 @@ async function api(path, opt = {}, tries = 0){
   if(r.status === 401 && !opt.force) return api(path, {...opt, force:true}, tries);
   if(r.status === 429){
     const after = Number(r.headers.get("Retry-After")), s = after || 5 * (tries + 1), quota = /QUOTA_EXCEEDED/.test(await r.text().catch(() => ""));
-    if(quota) throw new Error("Se alcanzó el límite de pedidos de Spotify. Probar de nuevo " + (!after ? "más tarde." : "en " + (after < 5400 ? Math.ceil(after/60) + " minutos." : Math.round(after/3600) + " horas.")));
+    if(quota) throw Object.assign(new Error("Se alcanzó el límite de pedidos de Spotify. Probar de nuevo " + (!after ? "más tarde." : "en " + (after < 5400 ? Math.ceil(after/60) + " minutos." : Math.round(after/3600) + " horas."))), {quota:true});
     if(tries < 3 && s <= 30){ await wait(s * 1000); return api(path, opt, tries + 1); }
     throw new Error("Spotify limitó los pedidos por un rato. Probar de nuevo más tarde.");
   }
@@ -378,24 +378,29 @@ const slim = ({added_at, album:a}) => ({id:a.id, ids:a.artists.map(x => x.id).fi
   link:(a.external_urls && a.external_urls.spotify) || "https://open.spotify.com/album/" + a.id});
 let syncing = false, recent = [], gone = [];   // agregados y quitados desde la app, por si una lectura en curso todavía no los refleja
 const settle = (all, t0) => { const seen = new Set(gone.filter(g => g.t > t0 - 60000).map(g => g.id)); return all.filter(a => !seen.has(a.id) && seen.add(a.id)); };
-async function sync(){
+/* full = false: con un solo pedido mira si cambió algo; relee todo únicamente si hace falta. */
+async function sync(full = true){
   if(syncing || demo) return; syncing = true;
   const first = !albums.length, all = [], t0 = Date.now();
   try{
     let url = "/me/albums?limit=50";
     while(url){
       const p = await api(url);
-      all.push(...p.items.filter(i => i && i.album).map(slim));
+      const got = p.items.filter(i => i && i.album);
+      all.push(...got.map(slim));
+      for(const {album:x} of got){ const t = x.tracks; if(t && t.items && t.items.length && !t.next) trackMem.set(x.id, t.items.filter(Boolean).map(slimTrack)); }
+      if(!full && p.total === albums.length && all.every((a,i) => a.id === albums[i].id)){ store.set("lib", {t:Date.now(), a:albums}); syncing = false; render(); return moreGenres(); }
+      full = true;
       if(first){ albums = settle(all, t0); if(all.length <= 50) render(); }
       $("count").textContent = "Leyendo " + all.length + " de " + p.total;
       url = p.next;
     }
     all.unshift(...recent.filter(a => Date.parse(a.added) > t0 - 60000 && !all.some(x => x.id === a.id)));
-    albums = settle(all, t0); store.set("lib", {t:Date.now(), a:albums});
+    albums = settle(all, t0); store.set("lib", {t:Date.now(), a:albums}); saveTracks(true);
   }catch(e){ if(e.status === 403) toast("Spotify rechazó la cuenta. Revisar que esté agregada en “User Management” del panel."); else fail(e); }
-  syncing = false;
+  syncing = false; saveTracks();
   if(gone.some(g => g.t > t0 && !g.seen)){ gone.forEach(g => g.seen = 1); return sync(); }   // al quitar uno durante la lectura las páginas se corren y puede faltar otro
-  render(); spotifyGenres();
+  render(); moreGenres();
 }
 const isEp = a => a.type === "single" && a.n >= 4;
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -453,31 +458,27 @@ function setGenre(a, scope, v){   // scope: "al" solo este álbum, "ar" todo el 
 }
 function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); }
 const chunk = (l,n) => Array.from({length:Math.ceil(l.length/n)}, (_,i) => l.slice(i*n, i*n+n));
-async function spotifyGenres(){
-  if(demo) return;
-  const ids = [...new Set(albums.flatMap(a => a.ids || []))].filter(i => !gen[i]);
-  if(!ids.length) return moreGenres();
-  try{
-    for(const c of chunk(ids,50)){
-      const j = await api("/artists?ids=" + c.join(","));
-      for(const x of (j && j.artists) || []) if(x) gen[x.id] = {g:x.genres || []};
-    }
-  }catch(e){ if(e.expired) return fail(e); }   // sin géneros la app sigue andando: quedan en "Sin género"
-  store.set("gen", gen); render(); moreGenres();
-}
-/* Faltan: artistas sin género todavía no buscados, y los que buscó la versión anterior, que no guardaba los votos. */
+/* Los géneros no se piden a Spotify: ya no los informa y cada artista gasta un pedido del límite.
+   Faltan: artistas sin género todavía no buscados, y los que buscó la versión anterior, que no guardaba los votos. */
 const noGenre = () => { const none = new Set(albums.filter(a => a.gr === NOGEN).flatMap(a => a.ids || []));
   return [...new Set(albums.flatMap(a => a.ids || []))].filter(i => gen[i] && gen[i].mb ? gen[i].mb < 2 : none.has(i)); };
 // Si la persona ya aceptó buscar en MusicBrainz una vez, lo que falte se busca solo.
-const moreGenres = () => { if(Object.values(gen).some(g => g.mb) && noGenre().length) mbGenres(); };
-let mbLast = 0;
-async function mb(path, tries = 0){   // MusicBrainz admite un pedido por segundo
-  await wait(Math.max(0, mbLast + 1200 - Date.now())); mbLast = Date.now();
-  let r; try{ r = await fetch("https://musicbrainz.org/ws/2/" + path + "&fmt=json"); }catch{ r = {status:503}; }
-  if(r.status === 503 || r.status === 429){ if(tries < 6){ await wait(2000 * (tries + 1)); return mb(path, tries + 1); } throw new Error("MusicBrainz está saturado. Lo encontrado hasta ahora quedó guardado; probar de nuevo más tarde."); }
-  if(r.status === 404) return {};
-  if(!r.ok) throw new Error("MusicBrainz respondió con un error (" + r.status + ").");
-  return r.json();
+const moreGenres = () => { if(Object.values(gen).some(g => g.mb) && noGenre().length) mbGenres(); fillSoon(); };
+/* MusicBrainz admite un pedido por segundo: cada uno reserva su turno y el álbum abierto (front) pasa primero.
+   Con el servidor ocupado, el álbum abierto insiste en el turno siguiente; lo que corre en segundo plano espera cada vez más. */
+let mbNext = 0, mbFront = 0;
+const STALE = new Error("Se abrió otro álbum.");
+async function mb(path, {front, live} = {}){
+  for(let n = 0;; n++){
+    while(!front && mbFront) await wait(300);
+    const at = Math.max(Date.now(), mbNext); mbNext = at + 1200; await wait(at - Date.now());
+    if(live && !live()) throw STALE;
+    let r; try{ r = await fetch("https://musicbrainz.org/ws/2/" + path + "&fmt=json", {signal:AbortSignal.timeout(12000)}); if(r.ok) return await r.json(); }catch{ r = {status:503}; }
+    if(r.status === 404) return {};
+    if(r.status !== 503 && r.status !== 429) throw new Error("MusicBrainz respondió con un error (" + r.status + ").");
+    if(n >= (front ? 9 : 6)) throw new Error("MusicBrainz está saturado. Lo encontrado hasta ahora quedó guardado; probar de nuevo más tarde.");
+    if(!front) await wait(2000 * (n + 1));
+  }
 }
 async function mbGenres(){
   if(demo) return toast("En la demo no se buscan géneros.");
@@ -616,7 +617,7 @@ async function addAlbum(a, b){
   render(); showHits(); $("nS").textContent = st; $("nL").scrollTop = top;
   if(had){ const n = [...$("nL").querySelectorAll("[data-add]")].find(n => n.dataset.add === x.id); if(n) n.focus({preventScroll:true}); }
   toast("“" + x.name + "” ya está en la biblioteca." + on);
-  if(!syncing) spotifyGenres();
+  if(!syncing) moreGenres();
 }
 
 /* ---------- quitar de la biblioteca ---------- */
@@ -681,7 +682,7 @@ function render(){
   shown = found.filter(a => inD(a) && inG(a)).sort(sorts[prefs.sort] || sorts.added);
   chips($("fD"), $("sD"), found.filter(inG), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
   chips($("fG"), $("sG"), found.filter(inD), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
-  $("filters").hidden = !base.length; showGen();
+  $("filters").hidden = !base.length; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
   if(!syncing) $("count").textContent = (some ? shown.length + " de " : "") + base.length + (demo ? " (demo)" : base.length === 1 ? " álbum" : " álbumes");
@@ -740,20 +741,139 @@ function paint(all){   // fondo: color principal de la tapa; artista: el primer 
 }
 const mmss = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000)%60).padStart(2,"0");
 const meta = (a, n) => [a.date.slice(0,4), a.n + (a.n === 1 ? " tema" : " temas"), n].filter(Boolean).join(", ");
-const trackMem = new Map();   // temas ya leídos en esta sesión, para no pedirlos otra vez
-async function tracks(a){
-  if(demo) return a.tracks;
-  if(trackMem.has(a.id)) return trackMem.get(a.id);
-  const out = []; let u = "/albums/" + a.id + "/tracks?limit=50";
-  while(u){ const p = await api(u); if(!p || !p.items) throw new Error("Spotify no envió las canciones de este álbum."); out.push(...p.items.filter(Boolean).map(t => ({name:t.name, ms:t.duration_ms, uri:t.uri}))); u = p.next; }
-  if(!out.length) throw new Error("Spotify no envió las canciones de este álbum.");
-  trackMem.set(a.id, out); return out;
+/* Temas que llegan junto con la biblioteca de Spotify, sin pedidos extra. Son el respaldo si MusicBrainz tarda o no tiene el disco. */
+const slimTrack = t => ({name:t.name, ms:t.duration_ms, uri:t.uri});
+const trackMem = new Map(Object.entries(store.get("trk") || {}).map(([id,l]) => [id, l.map(([name,ms,u]) => ({name, ms, uri:u.includes(":") ? u : "spotify:track:" + u}))]));
+function saveTracks(done){
+  const own = new Set(albums.map(a => a.id)), o = {};
+  for(const [id,l] of trackMem) if(own.has(id) && !(info[id] && info[id].t)) o[id] = l.map(t => [t.name, t.ms, t.uri.replace(/^spotify:track:/,"")]);
+  if(done || Object.keys(o).length) store.set("trk", o);   // con la lectura completa se guarda aunque venga vacío, para no repetirla en cada apertura
+}
+
+/* ---------- ficha: canciones de MusicBrainz y descripción de Wikipedia ----------
+   Se busca una vez por álbum y queda en este equipo. info[idÁlbum] = {t:[[canción, ms]] o 0 si no está, l:idioma, q:código de Wikidata,
+   w:{x:texto, u:dirección, l:idioma} o 0 si no hay artículo (sin w = falta buscarlo), at:cuándo}. mbl[idÁlbum] = edición enlazada en MusicBrainz, "" si no hay. */
+let info = store.get("info") || {}, mbl = store.get("mbl") || {};
+const MONTH = 30 * 864e5, plain = s => norm(s).replace(/&/g," and ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const baseTitle = s => s.replace(/\s*[([][^)\]]*(remaster|deluxe|edition|edici[oó]n|expanded|version|versi[oó]n|anniversary|aniversario|bonus|reissue|soundtrack|banda sonora|score|mono|stereo mix)[^)\]]*[)\]]/gi,"")
+  .replace(/\s+[-–]\s+[^-–]*(remaster|deluxe|edition|edici[oó]n|expanded|version|anniversary|aniversario|bonus|reissue|soundtrack)[^-–]*$/i,"").trim() || s;
+const firstArtist = a => /^(various artists|varios artistas)$/i.test(a.artist) ? "" : a.ids && a.ids.length > 1 ? a.artist.split(", ")[0] : a.artist;
+const done = a => { const i = info[a.id]; return !!i && (i.t || Date.now() - i.at < MONTH) && i.w !== undefined; };
+const saveInfo = () => { store.set("info", info); store.set("mbl", mbl); };
+
+/* Español según el idioma cargado en MusicBrainz y las palabras de los títulos, porque ese dato a veces está mal. */
+const WORDS = {es:/^(el|la|los|las|del|y|un|una|en|mi|tu|con|por|para|al|sin|es|yo|te|lo|se|como|cuando|donde|soy|esta|amor|noche|vida)$/,
+  en:/^(the|of|and|to|in|you|my|i|is|for|on|it|your|with|be|we|all|this|that|love|from|at|don)$/, pt:/^(o|os|um|uma|do|da|dos|das|em|nao|voce|meu|minha|com|eu|pra|ao|sem|seu|e)$/};
+function spanish(titles, lang){
+  const n = {es:0, en:0, pt:0};
+  for(const t of titles){ if(/[ñ¿¡]/i.test(t)) n.es += 2; for(const w of plain(t).split(" ")) for(const k in n) if(WORDS[k].test(w)) n[k]++; }
+  if(lang === "spa") return !(n.en > n.es * 2 + 3 || n.pt > n.es * 2 + 3);
+  return n.es > n.en * 2 && n.es > n.pt && n.es >= (lang && lang !== "mul" ? 3 : 1);
+}
+
+/* De las ediciones encontradas, la del mismo título con la cantidad de temas más parecida. */
+function pickRelease(list, a){
+  const full = plain(a.name), base = plain(baseTitle(a.name)); let best = null, top = -99;
+  for(const r of list){
+    const t = plain(r.title), tb = plain(baseTitle(r.title)); if(t !== full && t !== base && tb !== base) continue;
+    const s = (t === full ? 1 : 0) + (r["track-count"] === a.n ? 6 : -Math.min(8, Math.abs(r["track-count"] - a.n))) + (r.status === "Official" ? 2 : r.status === "Bootleg" ? -5 : 0)
+      + (/^(Latn)?$/.test((r["text-representation"] || {}).script || "") ? 0 : -4);
+    if(s > top){ top = s; best = r; }
+  }
+  return best;
+}
+async function findTracks(a, o){
+  if(mbl[a.id] === undefined){   // enlaces exactos entre Spotify y MusicBrainz: un solo pedido resuelve 50 álbumes
+    const spot = id => "https://open.spotify.com/album/" + id, ids = [a.id, ...albums.filter(x => x.id !== a.id && mbl[x.id] === undefined).map(x => x.id)].slice(0,50);
+    const j = await mb("url?inc=release-rels&" + ids.map(i => "resource=" + encodeURIComponent(spot(i))).join("&"), o), got = {};
+    for(const u of j.urls || (j.resource ? [j] : [])){ const rel = (u.relations || []).find(x => x.release); if(rel) got[u.resource.split("/").pop()] = rel.release.id; }
+    for(const i of ids) mbl[i] = got[i] || "";
+    saveInfo();
+  }
+  let id = mbl[a.id];
+  if(!id){
+    const q = s => '"' + s.replace(/[\\"]/g,"\\$&") + '"', ar = firstArtist(a), names = [...new Set([a.name, baseTitle(a.name)])].map(n => "release:" + q(n)).join(" OR ");
+    const j = await mb("release?limit=50&query=" + encodeURIComponent("(" + names + ")" + (ar ? " AND artist:" + q(ar) : "")), o);
+    const r = pickRelease(j.releases || [], a); if(!r) return {t:0, at:Date.now()};
+    id = r.id;
+  }
+  const j = await mb("release/" + id + "?inc=recordings+release-groups+release-group-level-rels+url-rels", o);
+  const media = (j.media || []).filter(m => (m.tracks || []).length), audio = media.filter(m => !/dvd|blu-?ray|vhs/i.test(m.format || ""));
+  const t = (audio.length ? audio : media).flatMap(m => m.tracks).map(x => [x.title, x.length || 0]);
+  if(!t.length){ mbl[a.id] = ""; return {t:0, at:Date.now()}; }
+  const wd = ((j["release-group"] || {}).relations || []).find(x => x.type === "wikidata");
+  return {t, l:(j["text-representation"] || {}).language || "", q:wd ? wd.url.resource.split("/").pop() : "", at:Date.now()};
+}
+
+async function wikiGet(host, p){
+  let r;
+  for(let n = 0; n < 4; n++){   // si pide esperar, reintenta un rato después
+    r = await fetch("https://" + host + "/w/api.php?" + new URLSearchParams({format:"json", formatversion:2, origin:"*", ...p}), {signal:AbortSignal.timeout(10000)});
+    if(r.status !== 429 && r.status !== 503) break;
+    await wait(1500 * (n + 1));
+  }
+  if(!r.ok) throw new Error("Wikipedia respondió con un error (" + r.status + ").");
+  const j = await r.json(); if(j.error) throw new Error("Wikipedia respondió con un error."); return j;
+}
+const INTRO = {action:"query", prop:"extracts|info", inprop:"url", exintro:1, explaintext:1, exlimit:"max", redirects:1};
+function shorten(s, max = 900){ s = s.replace(/\n{2,}/g,"\n").trim(); if(s.length <= max) return s; const c = s.slice(0,max), i = Math.max(c.lastIndexOf(". "), c.lastIndexOf(".\n")); return i > 200 ? c.slice(0,i+1) : c.replace(/\s\S*$/,"") + "…"; }
+/* Al buscar por nombre solo vale un artículo con el mismo título, que se presente como disco y nombre al artista. */
+function isAlbumPage(p, a){
+  const x = norm(p.extract || ""), m = x.slice(0,400).match(/\b(is|was|es|fue)\b(.{0,140}?)\b(album|ep|mixtape|soundtrack|score|disco|banda sonora|recording)\b/s), ar = firstArtist(a);
+  return !!m && !/\b(band|group|singer|musician|rapper|duo|trio|banda (?!sonora)|grupo|cantante|musico|song|single|cancion|sencillo)\b/.test(m[2])
+    && plain(p.title.replace(/\s*\([^)]*\)$/,"")) === plain(baseTitle(a.name)) && (!ar || plain(x).includes(plain(ar)));
+}
+async function findWiki(a, i, live){
+  const names = [a.name, ...(i.t || (trackMem.get(a.id) || []).map(t => [t.name])).map(t => t[0])], langs = spanish(names, i.l) ? ["es","en"] : ["en","es"], links = {};
+  if(i.q){ const j = await wikiGet("www.wikidata.org", {action:"wbgetentities", ids:i.q, props:"sitelinks", sitefilter:"enwiki|eswiki"}), e = (j.entities || {})[i.q] || {};
+    for(const l of langs) if(e.sitelinks && e.sitelinks[l + "wiki"]) links[l] = e.sitelinks[l + "wiki"].title; }
+  const known = Object.keys(links).length > 0;
+  for(const l of langs){
+    if(live && !live()) throw STALE;
+    if(known && !links[l]) continue;
+    const j = await wikiGet(l + ".wikipedia.org", known ? {...INTRO, titles:links[l]} :
+      {...INTRO, generator:"search", gsrlimit:8, gsrsearch:baseTitle(a.name) + " " + firstArtist(a) + (l === "es" ? " álbum" : " album")});
+    const p = ((j.query || {}).pages || []).sort((x,y) => (x.index || 0) - (y.index || 0)).find(p => p.extract && (known || isAlbumPage(p, a)));
+    if(p) return {x:shorten(p.extract), u:p.fullurl, l};
+  }
+  return 0;
+}
+/* Busca lo que falte. step avisa cada parte apenas llega, sin esperar a la otra. Si MusicBrainz falla, igual intenta la descripción. */
+async function lookup(a, o = {}, step = () => {}){
+  let i = info[a.id], err = null;
+  if(!i || (!i.t && (o.again || Date.now() - i.at > MONTH))){
+    if(i) delete mbl[a.id];
+    if(o.front) mbFront++;
+    try{ i = info[a.id] = await findTracks(a, o); saveInfo(); }
+    catch(e){ if(e === STALE) throw e; err = e; i = {}; }
+    finally{ if(o.front) mbFront--; }
+  }
+  step(i, err);
+  if(i.w === undefined || (!i.w && o.again)){
+    try{ const w = await findWiki(a, i, o.live); if(info[a.id]){ info[a.id].w = w; saveInfo(); } i = {...i, w}; }
+    catch(e){ if(e === STALE) throw e; if(!o.front) throw e; }
+  }
+  step(i, err, true);
+  if(err) throw err;
+}
+/* Plan para búsquedas lentas: con la app a la vista y sin uso de MusicBrainz, completa de a un álbum. Al abrirlos ya están guardados. */
+let filling = false, fillT;
+const fillSoon = () => { clearTimeout(fillT); fillT = setTimeout(fill, 8000); };
+function showFill(){ const b = inUse(); $("nFill").textContent = demo || !b.length ? "" : b.filter(done).length + " de " + b.length; }
+async function fill(){
+  if(filling || demo) return; filling = true; let bad = 0;
+  while(prefs.fill && !demo && store.get("tok") && bad < 5){
+    if(document.visibilityState !== "visible" || syncing || searching || mbFront){ await wait(1500); continue; }
+    const a = shown.find(a => !done(a)) || inUse().find(a => !done(a)); if(!a) break;
+    try{ await lookup(a); bad = 0; showFill(); await wait(2500); }catch{ bad++; await wait(60000); }
+  }
+  filling = false;
 }
 async function openAlbum(a, random){
   current = a; fromRandom = !!random;
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
   $("aM").textContent = meta(a); $("aI").src = a.l || a.s; $("aLink").href = a.link; $("aLink").hidden = demo; $("aAgain").hidden = !random;
-  $("aL").replaceChildren(); $("aW").hidden = true; $("gEd").hidden = true;
+  $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = true;
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
   showGenre(); place(); $("aPlay").focus({preventScroll:true});
@@ -761,23 +881,39 @@ async function openAlbum(a, random){
   tint(a.s).then(c => { if(current.id === a.id) paint(c); });
   showTracks(a);
 }
-/* La biblioteca se puede volver a leer mientras llegan los temas y cambiar el objeto del álbum: por eso se compara el pedido y no el objeto. */
-let trackRun = 0;
-async function showTracks(a){
-  const run = ++trackRun, say = (m, again) => { $("aW").hidden = !m; $("aS").textContent = m; $("aRe").hidden = !again; };
-  say("Cargando canciones…");
-  const slow = setTimeout(() => { if(run === trackRun) say("Spotify está tardando. La app sigue intentando…"); }, 5000);
+/* La biblioteca se puede volver a leer mientras llega la ficha y cambiar el objeto del álbum: por eso se compara el pedido y no el objeto. */
+let trackRun = 0, openRun = 0;   // openRun solo cambia al abrir otro álbum: si se cierra el panel, la búsqueda en curso termina y queda guardada
+function listTracks(a, ts){
+  const ms = ts.every(t => t[1]) ? ts.reduce((s,t) => s + t[1], 0) : 0;
+  $("aM").textContent = meta(a, ms ? Math.round(ms/60000) + " min" : "");
+  $("aL").replaceChildren(...ts.map(([name,ms],i) => { const li = el("li"); li.dataset.name = songKey(name); li.append(el("span",null,i+1), el("span",null,name), el("span",null,ms ? mmss(ms) : "")); return li; }));
+  mark();
+}
+function showWiki(w, src){
+  $("aD").hidden = !w; $("aD").lang = w ? w.l : ""; $("aD").replaceChildren(...(w ? w.x.split("\n").map(t => el("p",null,t)) : []));
+  const f = $("aF"), link = (t,u) => { const x = el("a",null,t); x.href = u; x.target = "_blank"; x.rel = "noopener"; return x; }; f.replaceChildren();
+  if(src) f.append(src + ". ");
+  if(w) f.append("Descripción: ", link("Wikipedia en " + (w.l === "es" ? "español" : "inglés"), w.u), " (", link("CC BY-SA","https://creativecommons.org/licenses/by-sa/4.0/deed.es"), ").");
+  f.hidden = !f.childNodes.length;
+}
+async function showTracks(a, again){
+  const run = ++trackRun, mine = ++openRun, say = (m, more) => { $("aW").hidden = !m; $("aS").textContent = m; $("aRe").hidden = !more; };
+  showWiki(null);
+  if(demo){ say(""); listTracks(a, a.tracks.map(t => [t.name, t.ms])); return showWiki({x:"Texto de ejemplo. Con la cuenta conectada, acá aparece el resumen de Wikipedia de cada álbum.", u:"https://es.wikipedia.org/", l:"es"}); }
+  const saved = () => { const s = trackMem.get(a.id); if(s) listTracks(a, s.map(t => [t.name, t.ms])); return !!s; };
+  const SAVED = "Canciones: última lectura de la biblioteca de Spotify";
+  const slow = setTimeout(() => { if(run === trackRun) say(saved() ? "" : "MusicBrainz está tardando. La app sigue intentando…"); }, 4000);
+  if(!(info[a.id] && info[a.id].t)) say("Buscando canciones…");
   try{
-    const ts = await tracks(a); if(run !== trackRun) return;
-    say("");
-    $("aM").textContent = meta(a, Math.round(ts.reduce((s,t) => s + t.ms, 0)/60000) + " min");
-    $("aL").replaceChildren(...ts.map((t,i) => { const li = el("li"), b = el("button","tr"); b.dataset.uri = t.uri;
-      b.append(el("span",null,i+1), el("span",null,t.name), el("span",null,mmss(t.ms))); b.onclick = () => play(a,i); li.append(b);
-      if(likeable(t.uri)){ const h = $("nLike").cloneNode(true); h.removeAttribute("id"); h.className = "like"; h.hidden = false; h.dataset.like = t.uri; h.onclick = () => toggleLike(t); li.append(h); }
-      return li; }));
-    mark(); showLikes(); loadLikes(ts.map(t => t.uri));
-  }catch(e){ if(run !== trackRun) return; if(e.expired) return fail(e); $("aL").replaceChildren(); say("No se pudieron cargar las canciones. " + e.message, true); }
-  finally{ clearTimeout(slow); }
+    await lookup(a, {front:true, again, live:() => mine === openRun}, (i, err, end) => {
+      const late = end && i.w === undefined ? ". Wikipedia no respondió: la descripción se busca de nuevo al volver a abrir el álbum" : "";
+      if(run !== trackRun) return; clearTimeout(slow);
+      if(i.t){ listTracks(a, i.t); say(i.t.length === a.n ? "" : "MusicBrainz tiene una edición de " + i.t.length + (i.t.length === 1 ? " tema" : " temas") + "; la tuya tiene " + a.n + "."); return showWiki(i.w, "Canciones: MusicBrainz" + late); }
+      const s = saved();
+      say(s ? "" : err ? "No se pudieron cargar las canciones. " + err.message : "MusicBrainz no tiene este disco. Se puede reproducir igual.", !s);
+      showWiki(i.w, s ? SAVED : "");
+    });
+  }catch{} finally{ clearTimeout(slow); }
 }
 function showGenre(){
   const a = current; $("gNow").textContent = a.gr + (editOf(a) ? " (corregido)" : ""); $("gBtn").setAttribute("aria-expanded", !$("gEd").hidden);
@@ -790,33 +926,36 @@ function hideAlbum(){
   recs().forEach(b => b.setAttribute("aria-expanded", false));
   const r = back && current && recOf(current); if(r) r.focus({preventScroll:true});
 }
-function mark(){ document.querySelectorAll("#aL .tr").forEach(b => { const on = !!(np && np.item && np.item.uri === b.dataset.uri); b.classList.toggle("now", on); on ? b.setAttribute("aria-current","true") : b.removeAttribute("aria-current"); });
-  const id = np && np.item && np.item.album && np.item.album.id; recs().forEach(b => b.classList.toggle("on", b.dataset.id === id)); }
+const songKey = s => plain(s.replace(/\s+-\s.*$/,"").replace(/\s*[([].*$/,"") || s);
+function mark(){   // la canción que suena se reconoce por el nombre, porque la lista no viene de Spotify
+  const t = np && np.item, id = t && t.album && t.album.id, k = t && isOpen && current && current.id === id ? songKey(t.name) : null;
+  document.querySelectorAll("#aL li").forEach(b => { const on = k !== null && b.dataset.name === k; b.classList.toggle("now", on); on ? b.setAttribute("aria-current","true") : b.removeAttribute("aria-current"); });
+  recs().forEach(b => b.classList.toggle("on", b.dataset.id === id)); }
 function randomAlbum(){
   const pool = shown.filter(a => !current || a.id !== current.id), a = (pool.length ? pool : shown)[Math.floor(Math.random() * (pool.length || shown.length))];
   a ? openAlbum(a,true) : toast("No hay álbumes para elegir con estos filtros.");
 }
 
-/* ---------- "Me gusta" en canciones ---------- */
+/* ---------- "Me gusta" en la canción que suena ---------- */
 const liked = new Map(), likeAt = new Map(), likeBusy = new Set();   // estado por canción; hora del último cambio hecho acá; pedidos en curso
-let likeWarned = false, likeNow = "", likeRead = 0;
+let likeWarned = false, likeNow = "";
+const likeRead = new Map();   // cuándo se leyó cada una: no se vuelve a preguntar por 10 minutos
 const likeable = uri => demo || /^spotify:track:/.test(uri || "");
 function showLikes(){
-  const t = np && np.item, n = $("nLike"); n.hidden = !(t && likeable(t.uri)); if(t){ n.dataset.like = t.uri; n.title = t.name; }
-  document.querySelectorAll("[data-like]").forEach(b => { const on = liked.get(b.dataset.like) === true, row = b.previousElementSibling;
-    b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", "Me gusta: " + (b === n ? n.title : row.children[1].textContent)); b.title = on ? "Quitar de Me gusta" : "Agregar a Me gusta"; });
+  const t = np && np.item, n = $("nLike"); n.hidden = !(t && likeable(t.uri)); if(t) n.dataset.like = t.uri;
+  const on = !!t && liked.get(t.uri) === true; n.setAttribute("aria-pressed", on); n.setAttribute("aria-label", "Me gusta: " + (t ? t.name : "")); n.title = on ? "Quitar de Me gusta" : "Agregar a Me gusta";
 }
 /* Lee de a 40, el máximo de Spotify. Lo que se tocó acá en el último minuto manda sobre la lectura. */
 async function loadLikes(uris){
   if(demo) return;
-  uris = [...new Set(uris)].filter(likeable); const t0 = Date.now(); likeRead = t0;
+  uris = [...new Set(uris)].filter(u => likeable(u) && !(Date.now() - likeRead.get(u) < 600000)); const t0 = Date.now();
   try{
     for(let i = 0; i < uris.length; i += 40){
       const c = uris.slice(i, i + 40), r = await api("/me/library/contains?uris=" + encodeURIComponent(c.join(",")));
-      c.forEach((u,k) => { if(!likeBusy.has(u) && !((likeAt.get(u) || 0) > t0 - 60000)) liked.set(u, r[k] === true); });
+      c.forEach((u,k) => { likeRead.set(u, t0); if(!likeBusy.has(u) && !((likeAt.get(u) || 0) > t0 - 60000)) liked.set(u, r[k] === true); });
       showLikes();
     }
-  }catch(e){ if(e.expired) return fail(e); if(!likeWarned){ likeWarned = true; toast("No se pudo leer qué canciones ya están en Me gusta. Los corazones pueden aparecer vacíos."); } }
+  }catch(e){ if(e.expired) return fail(e); if(!likeWarned){ likeWarned = true; toast("No se pudo leer qué canciones ya están en Me gusta. El corazón puede aparecer vacío."); } }
 }
 async function toggleLike(t){
   const u = t.uri, on = liked.get(u) !== true;   // si no se sabe el estado, agrega: nunca quita a ciegas
@@ -857,11 +996,11 @@ function pick(a,pos,ds){
 }
 let pt;
 async function poll(){
-  clearTimeout(pt); if(demo) return;
+  clearTimeout(pt); if(demo) return; let next = 0;
   if(document.visibilityState === "visible" && store.get("tok")){
-    try{ np = await api("/me/player"); npAt = Date.now(); showNow(); }catch(e){ if(e.expired) return fail(e); }
+    try{ np = await api("/me/player"); npAt = Date.now(); showNow(); }catch(e){ if(e.expired) return fail(e); if(e.quota) next = 900000; }
   }
-  pt = setTimeout(poll, np && np.is_playing ? 10000 : 25000);
+  pt = setTimeout(poll, next || (np && np.is_playing ? 30000 : 60000));   // al terminar un tema, tick() pregunta enseguida
 }
 function showNow(){
   const on = !!(np && np.item); $("now").hidden = !on; document.documentElement.style.setProperty("--bar", on && matchMedia("(max-width:980px)").matches ? "64px" : "0px");
@@ -930,15 +1069,15 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); demo = true; edits = {}; const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
-$("aRe").onclick = () => showTracks(current); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
+$("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
 $("q").oninput = render; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
 $("sort").value = prefs.sort; $("fBare").checked = prefs.bare; $("fEp").checked = prefs.ep; $("fComp").checked = prefs.comp;
 const pref = (id,k,p) => $(id).onchange = e => { prefs[k] = e.target[p]; store.set("prefs", prefs); render(); };
-pref("sort","sort","value"); pref("fBare","bare","checked"); pref("fEp","ep","checked"); pref("fComp","comp","checked");
+pref("sort","sort","value"); pref("fBare","bare","checked"); pref("fEp","ep","checked"); pref("fComp","comp","checked"); $("fFill").checked = prefs.fill; pref("fFill","fill","checked"); $("fFill").addEventListener("change", fill);
 $("genB").onclick = mbGenres;
 $("cOpen").onclick = () => { $("more").open = false; showCloud(); $("cloud").showModal(); }; $("cX").onclick = () => $("cloud").close(); $("cF").onsubmit = cloudConnect;
 $("cNow").onclick = cloudSync; $("cOff").onclick = () => { cloud = null; cloudErr = ""; store.del("cloud"); showCloud(); };
@@ -947,7 +1086,7 @@ addEventListener("online", cloudSync);
 $("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(!$("gEd").hidden) $("gSel").focus({preventScroll:true}); };
 $("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); showSetup(); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("info"); store.del("mbl"); info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
@@ -956,7 +1095,7 @@ history.scrollRestoration = "manual";
 addEventListener("resize", () => { if(isOpen) place(); if(np) showNow(); });
 $("pp").onclick = () => control("pp"); $("next").onclick = () => control("next"); $("prev").onclick = () => control("prev");
 $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, a = albums.find(x => x.id === id); a ? openAlbum(a) : toast("Este álbum no está en la biblioteca."); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(isOpen && Date.now() - likeRead > 30000) loadLikes([...document.querySelectorAll("[data-like]")].map(b => b.dataset.like)); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(np && np.item) loadLikes([np.item.uri]); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
 
 (async () => {
   const p = new URLSearchParams(location.search); let back, note;
@@ -982,7 +1121,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
   else if(back && back.like){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); if(!note && canAdd()) toggleLike(back.like).then(() => { if(liked.get(back.like.uri)) toast("“" + back.like.name + "” ya está en Me gusta."); }); }
   if(note) toast(note);
   // Una biblioteca guardada por la versión anterior no trae los artistas: se vuelve a leer.
-  if(!lib || lib.a.some(a => !a.ids) || Date.now() - lib.t > 3600e3) sync(); else spotifyGenres();
+  if(!lib || lib.a.some(a => !a.ids) || !store.get("trk")) sync(); else if(Date.now() - lib.t > 3600e3) sync(false); else moreGenres();
 })();
 </script>
 </body>
