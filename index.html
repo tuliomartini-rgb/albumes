@@ -56,7 +56,7 @@ summary::-webkit-details-marker{display:none}
 .chips button:hover{background:var(--hit)}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .chips small{font-size:12px;opacity:.72;margin-left:5px}
-#sort{grid-column:3;grid-row:1;padding:0 8px}
+#ord{grid-column:3;grid-row:1;display:flex;gap:8px}#sort{padding:0 8px}
 #fG,#fT,#fR,#fS{grid-column:2/4}
 /* Filtros guardados: el × va pegado al que está puesto */
 #fS .x{padding:0;width:32px;display:inline-grid;place-items:center}#fS .x svg{width:11px;height:11px}
@@ -209,8 +209,8 @@ dialog::backdrop{background:#0007}
   #dup{padding:18px 16px 0}#uL{margin:12px -16px 0;padding:0 16px 16px}#uL .grp{padding:0 10px 10px}#uL .see{grid-template-columns:60px minmax(0,1fr);gap:10px}#uL .see img{width:60px;height:60px}
   #filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   #filters>.lb,#filters>.chips{display:none}
-  #sD,#sG,#sT,#sR{display:block}#sort{grid-column:3}
-  #filters.tagged{grid-template-columns:repeat(2,minmax(0,1fr))}#filters.tagged #sort{grid-column:auto;grid-row:auto}
+  #sD,#sG,#sT,#sR{display:block}#ord{display:none}
+  #filters.tagged{grid-template-columns:repeat(2,minmax(0,1fr))}
   #filters select{width:100%;min-width:0;padding:0 6px;font-size:14px;text-overflow:ellipsis}
   #filters select.set{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
   #gen .ctl{height:40px}
@@ -258,7 +258,7 @@ dialog::backdrop{background:#0007}
   #fS button{height:44px;padding:0 16px;border-radius:22px}#fS .x{width:44px;padding:0}#fS :focus-visible{outline-offset:-3px}
   #sum{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:12px;padding:4px var(--pad) 0}
   #sum #count{font-size:14px}#sum #sort{text-overflow:ellipsis;grid-area:1/3;justify-self:end;border:0;background-color:transparent;font-size:16px;padding:0 20px 0 0;background-position:right center;max-width:100%}
-  #clr{min-height:44px;font-size:14px;color:var(--acc)}
+  #clr{padding:0;border:0;background:none;font-size:14px;color:var(--acc)}#clr:disabled{display:none}
   #sum #gen{grid-column:1/-1;padding-bottom:4px}
   #wall{padding-top:8px}
   #album{padding:18px var(--pad) 14px}
@@ -333,17 +333,18 @@ dialog::backdrop{background:#0007}
   <section id="filters" aria-label="Filtros">
     <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select><select id="sT" class="ctl" aria-label="Etiqueta" hidden></select><select id="sR" class="ctl" aria-label="Puntaje" hidden></select>
     <span class="lb">Década</span><div class="chips" id="fD" role="group" aria-label="Década"></div>
+    <div id="ord"><button class="ctl" id="clr" title="Quitar los filtros y borrar la búsqueda" aria-label="Limpiar filtros y búsqueda" disabled>Limpiar</button>
     <select id="sort" class="ctl" aria-label="Ordenar">
       <option value="added">Recién guardados</option><option value="artist">Artista</option>
       <option value="new">Más nuevos</option><option value="old">Más viejos</option><option value="rate">Mejor puntaje</option>
-    </select>
+    </select></div>
     <span class="lb">Género</span><div class="chips" id="fG" role="group" aria-label="Género"></div>
     <span class="lb" id="lT" hidden>Etiqueta</span><div class="chips" id="fT" role="group" aria-label="Etiqueta" hidden></div>
     <span class="lb" id="lR" hidden>Puntaje</span><div class="chips" id="fR" role="group" aria-label="Puntaje" hidden></div>
     <span class="lb" id="lS" hidden>Guardados</span><div class="chips" id="fS" role="group" aria-label="Filtros guardados" hidden></div>
     <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
   </section>
-  <div id="sum"><button id="clr" aria-label="Quitar filtros" hidden>Limpiar</button></div>
+  <div id="sum"></div>
   <main id="wall"></main>
   <div class="note" id="empty" hidden></div>
 </div>
@@ -1013,7 +1014,7 @@ function render(){
   chips($("fR"), $("sR"), found.filter(a => inD(a) && inG(a) && inT(a)), a => ["5","4"].filter(k => a.stars >= +k), fRate, (a,b) => b - a, k => fRate = k);
   const rated = !!fRate || base.some(a => a.stars > 3); $("lR").hidden = $("fR").hidden = $("sR").hidden = !rated; $("filters").classList.toggle("rated", rated);
   const tagged = !!fTag || base.some(a => a.tags.length); $("lT").hidden = $("fT").hidden = $("sT").hidden = !tagged; $("filters").classList.toggle("tagged", tagged);
-  showFilt(base); $("filters").hidden = !base.length; $("clr").hidden = !some; showGen(); showFill();
+  showFilt(base); $("filters").hidden = !base.length; $("clr").disabled = !some; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
   if(!syncing) $("count").textContent = (some ? shown.length + " de " : "") + base.length + (demo ? " (demo)" : base.length === 1 ? " álbum" : " álbumes");
@@ -1045,8 +1046,8 @@ const PHONE = matchMedia("(max-width:640px)"), TOUCH = matchMedia("(any-pointer:
 /* En pantallas táctiles algunas piezas cambian de lugar. Se mueven de verdad, y no solo a la vista, para que VoiceOver y el teclado sigan el mismo orden. */
 function layout(){
   const phone = PHONE.matches, compact = phone || TOUCH.matches;
-  if(phone){ $("sum").prepend($("count")); $("sum").append($("sort"), $("gen")); $("filters").after($("fS")); }
-  else{ document.querySelector("header>div").append($("count")); $("fD").after($("sort")); $("filters").append($("fS"), $("gen")); }
+  if(phone){ $("sum").prepend($("count")); $("sum").append($("clr"), $("sort"), $("gen")); $("filters").after($("fS")); }
+  else{ document.querySelector("header>div").append($("count")); $("ord").append($("clr"), $("sort")); $("filters").append($("fS"), $("gen")); }
   const acts = $("aPlay").parentNode; compact ? $("aM").after(acts) : $("aH").append(acts);
   (phone ? $("aB") : compact ? $("aH") : acts).append($("aRm"));
   compact ? $("album").prepend($("aX")) : $("album").append($("aX"));
@@ -1436,7 +1437,8 @@ $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add"
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
-$("q").oninput = () => { render(); if((PHONE.matches || TOUCH.matches) && !isOpen && scrollY) scrollTo(0,0); }; $("clr").onclick = () => { clearFilters(); render(); }; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
+$("q").oninput = () => { render(); if((PHONE.matches || TOUCH.matches) && !isOpen && scrollY) scrollTo(0,0); }; $("clr").onclick = e => { clearFilters(); render(); if(!e.detail) (PHONE.matches ? $("sort") : $("q")).focus(); };   // con teclado, el foco no se pierde al apagarse el botón
+ $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
 $("sort").value = prefs.sort; $("fBare").checked = prefs.bare; $("fEp").checked = prefs.ep; $("fComp").checked = prefs.comp;
 const pref = (id,k,p) => $(id).onchange = e => { prefs[k] = e.target[p]; store.set("prefs", prefs); render(); };
 pref("sort","sort","value"); pref("fBare","bare","checked"); pref("fEp","ep","checked"); pref("fComp","comp","checked"); $("fFill").checked = prefs.fill; pref("fFill","fill","checked"); $("fFill").addEventListener("change", fill);
