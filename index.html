@@ -157,7 +157,14 @@ dialog::backdrop{background:#0007}
 .hit img{width:56px;height:56px;object-fit:contain;background:var(--top);border-radius:4px}
 .hit .tx *{display:block;overflow-wrap:anywhere;line-height:1.35}.hit b{font-weight:600}.hit small{font-size:13px;color:var(--soft)}
 .hit .ctl,#nMore{height:40px}#nMore{margin-top:12px;width:100%}
-#addB{width:36px;padding:0;display:grid;place-items:center;flex:none}#addB svg{width:16px;height:16px}
+/* Duplicados */
+#dup{width:min(600px,94vw);max-height:min(800px,88vh);max-height:min(800px,88dvh);flex-direction:column;padding-bottom:0}#dup[open]{display:flex}
+#uP{flex:none}#uL{overflow-y:auto;overscroll-behavior:contain;margin:14px -24px 0;padding:0 24px 20px;min-height:0}
+#uL .grp{border:1px solid var(--line);border-radius:12px;padding:0 14px 12px;margin-bottom:14px}#uL .grp>.hit:first-child{border-top:0}
+#uL .hit{grid-template-columns:minmax(0,1fr) auto}#uL .see{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:0;text-align:left;border-radius:6px}
+#uL .see img{width:72px;height:72px}#uL .see:hover b{text-decoration:underline;text-underline-offset:3px}
+#uL .keep{width:100%;height:40px}#uL h3{font-size:15px;margin:6px 0 2px}#uL h3+small{display:block;color:var(--soft);margin-bottom:10px}#uL .off .see img{width:48px;height:48px}#uL .off .see{grid-template-columns:48px minmax(0,1fr)}
+#uT:focus{outline:none}#addB{width:36px;padding:0;display:grid;place-items:center;flex:none}#addB svg{width:16px;height:16px}
 .note button+button{margin-left:8px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;width:max-content;max-width:min(92vw,460px);z-index:20;box-shadow:0 8px 28px #0005}
 
@@ -189,6 +196,7 @@ dialog::backdrop{background:#0007}
   header{display:flex;flex-wrap:wrap}header>div:first-child{margin-right:auto}
   .ctl{height:40px}#addB{width:40px}
   #add{margin-top:calc(12px + env(safe-area-inset-top));padding:18px 16px 0}#nL{margin:0 -16px;padding:0 16px 16px}
+  #dup{padding:18px 16px 0}#uL{margin:12px -16px 0;padding:0 16px 16px}#uL .grp{padding:0 10px 10px}#uL .see{grid-template-columns:60px minmax(0,1fr);gap:10px}#uL .see img{width:60px;height:60px}
   #filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   #filters>.lb,#filters>.chips{display:none}
   #sD,#sG,#sT{display:block}#sort{grid-column:3}
@@ -215,7 +223,7 @@ dialog::backdrop{background:#0007}
   .rec{scroll-margin-top:calc(var(--head) + 20px)}#album{scroll-margin-top:var(--head)}.rec,button,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .rec:active .art{opacity:.75}
   #now{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#now .k{width:44px}
-  .hit .ctl,#nMore,#gen .ctl{height:44px}
+  .hit .ctl,#nMore,#gen .ctl,#uL .keep{height:44px}
   /* Álbum abierto: la cruz acompaña al bajar por la lista */
   #aX{position:sticky;top:calc(var(--head) + 10px);left:auto;right:auto;width:44px;height:44px;background:var(--cover)}
   #aH .acts>*{min-height:44px;border-radius:22px}
@@ -302,6 +310,7 @@ dialog::backdrop{background:#0007}
         <label><input type="checkbox" id="fEp">Incluir EPs<span id="nEp"></span></label>
         <label><input type="checkbox" id="fComp">Incluir compilados<span id="nComp"></span></label>
         <label><input type="checkbox" id="fFill">Buscar fichas de a poco<span id="nFill"></span></label>
+        <button id="uOpen">Duplicados<span id="nDup"></span></button>
         <button id="sync">Actualizar biblioteca</button>
         <button id="cOpen">Sincronizar equipos<span id="cDot"></span></button>
         <button id="out">Desconectar</button>
@@ -364,6 +373,10 @@ dialog::backdrop{background:#0007}
 <dialog id="rm" class="box" aria-labelledby="rT" aria-describedby="rP">
   <h2 id="rT"></h2><p id="rP"></p>
   <div class="acts"><button id="rNo" autofocus>Cancelar</button><button id="rGo"></button></div>
+</dialog>
+<dialog id="dup" class="box" aria-labelledby="uT">
+  <button class="close" id="uX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
+  <h2 id="uT" tabindex="-1">Duplicados</h2><p id="uP" role="status"></p><div id="uL"></div>
 </dialog>
 <div id="toast" role="alert" hidden></div>
 
@@ -689,6 +702,7 @@ function showGen(){
 /* ---------- correcciones compartidas entre equipos ----------
    Una planilla privada de Google las guarda. La dirección y la clave se escriben en cada equipo y no están en este archivo. */
 const FILT = "filtro:";   // en la planilla: id "filtros", campo "filtro:clave", valor = la combinación
+const DUP = "distintos:";   // en la planilla: id "duplicados", campo "distintos:idÁlbum|idÁlbum", valor "sí" ("" = se vuelve a mostrar)
 const TAG = "etiqueta:";   // en la planilla: campo "etiqueta:clave", valor = nombre de la etiqueta
 let cloud = store.get("cloud"), cloudBusy = false, cloudT, cloudErr = "";
 const CLOUD_URL = /^https:\/\/script\.google\.com\/(a\/)?(macros\/)?([\w.-]+\/)*exec$/;
@@ -701,7 +715,8 @@ async function cloudSync(){
   try{
     const fresh = (o, f) => Object.entries(o).filter(([,e]) => !e.s).map(([k,e]) => { const [id, campo] = f(k); return {id, campo, valor:e.v, nombre:nameOf(id), t:e.t}; });
     const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; }),
-      ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; })];
+      ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; }),
+      ...fresh(apart, k => ["duplicados", DUP + k]).map(c => ({...c, nombre:c.campo.slice(DUP.length).split("|").map(i => nameOf("al:" + i)).filter(Boolean).join(" / ")}))];
     let j;   // sin encabezados propios: así el navegador no hace una consulta previa, que Apps Script no contesta
     try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, cambios})})).json(); }
     catch{ throw new Error(navigator.onLine === false ? "Sin internet: los cambios se suben después." : "No se pudo llegar a la planilla. Revisar la dirección y que el acceso sea para “Cualquier persona”."); }
@@ -711,16 +726,17 @@ async function cloudSync(){
     for(const f of j.filas){
       if(f.campo === "genero" && /^(al|ar):/.test(f.id)) take(edits, f.id, f);
       else if(f.id === "filtros" && f.campo.startsWith(FILT)) take(filt, f.campo.slice(FILT.length), f);
+      else if(f.id === "duplicados" && f.campo.startsWith(DUP)) take(apart, f.campo.slice(DUP.length), f);
       else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
     }
-    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); cloud.t = Date.now(); store.set("cloud", cloud);
+    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); cloud.t = Date.now(); store.set("cloud", cloud);
     if(changed && !$("app").hidden) render();
   }catch(e){ cloudErr = e.message; }
   cloudBusy = false; showCloud(); return !cloudErr;
 }
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
-  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las etiquetas, los filtros guardados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las etiquetas, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
     cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
 }
 async function cloudConnect(e){
@@ -728,7 +744,7 @@ async function cloudConnect(e){
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt)]) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -833,7 +849,81 @@ async function removeAlbum(){
   if(isOpen && current.id === a.id) closeAlbum();
   render();
   const next = recs()[Math.min(Math.max(at,0), shown.length - 1)]; if(next && !isOpen) next.focus({preventScroll:true});
+  if($("dup").open) $("uT").focus();
   toast("“" + a.name + "” ya no está en la biblioteca.");
+}
+
+/* ---------- duplicados ----------
+   Son ediciones del mismo disco: mismo artista principal y mismo título, sin contar las palabras de edición ("Remastered 2011", "Deluxe Edition").
+   Lo demás queda en el título y los separa: "Live", "Vol. 2", "Taylor's Version". Además, si se conocen las canciones, tienen que coincidir.
+   Todo sale de datos que ya están en el equipo, sin pedidos.
+   apart = {"idÁlbum|idÁlbum" en orden alfabético: {v:"sí" ("" = se vuelve a mostrar), t:cuándo, s:1 si ya está en la planilla}}: los pares marcados "No son duplicados". */
+let apart = store.get("apart") || {};
+const EDITION = /^(remaster(s|ed|izad[oa])?|mastered|deluxe|lujo|edition|edicion|expanded|extended|anniversary|aniversario|bonus|reissue|reedicion|mono|stereo|mix|explicit|clean)$/;
+const FILLER = /^(version|super|special|especial|limited|limitada|collectors?|s|digital|original|recording|tracks?|with|con|de|the|and|y|in|en|years?|anos|re|issue|legacy|platinum|definitive|(19|20)\d\d|\d+(st|nd|rd|th))$/;
+function editionRest(text){   // lo que queda de un agregado al título sin las palabras de edición; null si no habla de una edición
+  const w = plain(text).split(" "); if(!w.some(x => EDITION.test(x))) return null;
+  return w.some((x,i) => !(EDITION.test(x) || FILLER.test(x) || (/^\d+$/.test(x) && /^(anos|years?|aniversario)$/.test(w[i+1] || "")))) ? w.filter(x => !EDITION.test(x)).join(" ") : "";
+}
+const titleKeys = new Map();
+function titleKey(name){
+  if(titleKeys.has(name)) return titleKeys.get(name);
+  let s = name.replace(/\s*[([]([^()[\]]*)[)\]]/g, (all, x) => { const r = editionRest(x); return r === null ? all : r && " (" + r + ")"; });
+  for(let m; (m = s.match(/^(.*\S)(?:\s+[-–—]\s+|\s*[:;]\s+)(.+)$/)) && editionRest(m[2]) === "";) s = m[1];
+  s = s.replace(/(\S)\s+((super )?deluxe( edition| version)?|edici[oó]n deluxe|remastered)\s*$/i, "$1").trim() || name;
+  const k = plain(s) || norm(s).replace(/\s+/g,""); titleKeys.set(name, k); return k;   // hay discos que se llaman "+" o "( )"
+}
+const songsOf = a => { const l = a.tracks || trackMem.get(a.id); return l ? l.map(t => t.name) : info[a.id] && info[a.id].t ? info[a.id].t.map(t => t[0]) : []; };
+const LIVE = /\b(live|en vivo|ao vivo|en directo)\b/;
+function sameRecord(a, b){   // ya se sabe que coinciden artista y título
+  if(isEp(a) !== isEp(b)) return false;
+  const x = songsOf(a), y = songsOf(b);
+  if(!x.length || !y.length) return !!firstArtist(a) && plain(firstArtist(a)) !== titleKey(a.name);   // sin canciones no se distinguen dos discos homónimos del artista
+  const live = l => l.filter(n => LIVE.test(plain(n))).length * 2 > l.length; if(live(x) !== live(y)) return false;
+  const p = new Set(x.map(songKey)), q = new Set(y.map(songKey)), [few, many] = p.size < q.size ? [p,q] : [q,p];
+  return [...few].filter(k => many.has(k)).length >= few.size * .6;
+}
+const pairKey = (a,b) => [a.id, b.id].sort().join("|"), isApart = (a,b) => { const e = apart[pairKey(a,b)]; return !!(e && e.v); };
+function findDup(){   // {on: grupos para revisar, off: pares descartados}
+  const by = new Map(), on = [], off = [];
+  for(const a of albums) if(a.type !== "single" || isEp(a)){ const k = ((a.ids && a.ids[0]) || plain(a.artist)) + "|" + titleKey(a.name); by.has(k) ? by.get(k).push(a) : by.set(k, [a]); }
+  for(const l of by.values()) if(l.length > 1){
+    l.sort((a,b) => a.date.localeCompare(b.date) || a.added.localeCompare(b.added)); let sets = l.map(a => [a]);
+    l.forEach((a,i) => l.slice(i+1).forEach(b => {
+      if(!sameRecord(a,b)) return;
+      if(isApart(a,b)) return off.push([a,b]);
+      const s = sets.find(s => s.includes(a)), t = sets.find(s => s.includes(b)); if(s !== t){ s.push(...t); sets = sets.filter(x => x !== t); }
+    }));
+    on.push(...sets.filter(s => s.length > 1).map(s => l.filter(a => s.includes(a))));
+  }
+  const order = (g,h) => byArtist(g[0], h[0]); return {on:on.sort(order), off:off.sort(order)};
+}
+function setApart(list, v){
+  list.forEach((a,i) => list.slice(i+1).forEach(b => { const k = pairKey(a,b); if(v || apart[k]) apart[k] = {v, t:Math.max(Date.now(), apart[k] ? apart[k].t + 1 : 0)}; }));
+  if(!demo){ store.set("apart", apart); cloudSoon(); }
+  showDup(); $("uT").focus();
+  toast("“" + list[0].name + "”: " + (v ? "no se vuelve a mostrar como duplicado." : "se vuelve a mostrar como duplicado."));
+}
+function dupRow(a, remove){
+  const row = el("div","hit"), see = el("button","see"), i = el("img"), tx = el("span","tx");
+  i.alt = ""; i.loading = "lazy"; if(a.s) i.src = a.s;
+  tx.append(el("b",null,a.name), el("small",null,a.artist), el("small",null,meta(a) + (a.type === "compilation" ? ", compilado" : a.type === "single" ? ", EP" : "")));
+  if(remove && a.tags && a.tags.length) tx.append(el("small",null,"Etiquetas: " + a.tags.join(", ")));
+  see.setAttribute("aria-label", "Ver " + a.name + ", " + meta(a)); see.dataset.k = "ver" + a.id; see.append(i, tx); see.onclick = () => { $("dup").close(); openAlbum(albums.find(x => x.id === a.id) || a); };
+  row.append(see);
+  if(remove){ const b = el("button","ctl","Quitar"); b.dataset.k = "quitar" + a.id; b.setAttribute("aria-label", "Quitar " + a.name + ", " + meta(a)); b.onclick = () => askRemove(a); row.append(b); }
+  return row;
+}
+function showDup(){
+  const {on, off} = findDup(), box = $("uL"), top = box.scrollTop, had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  $("nDup").textContent = on.length || ""; if(!$("dup").open) return;
+  $("uP").textContent = (syncing ? "La biblioteca se está leyendo: puede faltar alguno. " : "") + (!on.length ? "No hay duplicados para revisar." :
+    (on.length === 1 ? "Un disco está" : on.length + " discos están") + " en más de una edición. Tocar una tapa abre el álbum.");
+  const group = (l, text, label, v) => { const g = el("div", "grp" + (v ? "" : " off")), b = el("button","ctl keep",text);
+    b.dataset.k = (v ? "no" : "si") + l.map(a => a.id).join("|"); b.setAttribute("aria-label", label + l[0].name); b.onclick = () => setApart(l, v); g.append(...l.map(a => dupRow(a, !!v)), b); return g; };
+  box.replaceChildren(...on.map(l => group(l, "No son duplicados", "No son duplicados: ", "sí")));
+  if(off.length) box.append(el("h3",null,"Descartados"), el("small",null,"Marcados como “No son duplicados”."), ...off.map(l => group(l, "Volver a mostrar", "Volver a mostrar como duplicado: ", "")));
+  box.scrollTop = top; if(had){ const b = [...box.querySelectorAll("[data-k]")].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
 }
 
 /* ---------- muro ---------- */
@@ -879,7 +969,7 @@ function render(){
   if(isOpen) document.body.append($("album"));   // si no, se perdería al rehacer el muro
   $("wall").replaceChildren(f);
   if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); showTags(); if(foc && foc.isConnected) foc.focus({preventScroll:true}); } else closeAlbum(); }
-  mark();
+  mark(); if($("dup").open) showDup();
   const em = $("empty"); em.hidden = shown.length > 0 || syncing;
   if(!em.hidden){
     em.replaceChildren(el("p",null, some ? "Ningún álbum coincide con esta búsqueda y estos filtros." : "Todavía no hay álbumes guardados. Se agregan con el botón + de arriba."));
@@ -1247,7 +1337,7 @@ async function control(what){
 
 /* ---------- demo con discos inventados ---------- */
 function demoData(){
-  const N = [["Mareas de Enero","Los Faroles"],["Kilómetro Cero","Ana Quiroga Trío"],["Cartas a Nadie","Humo Lento"],["Patio Interno","Vecinos del Sur"],["Neón y Tierra","Delta Norte"],["Siete Siestas","Los Faroles"],["Radio Fantasma","Clara Monti"],["Óxido","Turbina"],["El Jardín Eléctrico","Pampa Sónica"],["Domingo Largo","Humo Lento"],["Transistor","Clara Monti"],["Bajo la Parra","Ramón Ibarlucea"],["Vidrio","Turbina"],["Ruta de Noche","Delta Norte"],["Los Pájaros Contables","Orquesta Mínima"],["Tango para Robots","Orquesta Mínima"],["Costa Muda","Vecinos del Sur"],["Azul de Metileno","Pampa Sónica"],["Último Subte","Ana Quiroga Trío"],["Mapa del Ruido","Turbina"],["Verano Prestado","Clara Monti"],["Tres Temas Cortos","Humo Lento"],["Lo Mejor de Los Faroles","Los Faroles"],["Contraluz","Delta Norte"],["Faro Sur","Los Faroles"],["Plaza Vacía","Clara Monti"],["Motor de Agua","Turbina"],["Ocho Compases","Ana Quiroga Trío"]];   // los últimos 4 aparecen solo al buscar para agregar
+  const N = [["Mareas de Enero","Los Faroles"],["Kilómetro Cero","Ana Quiroga Trío"],["Cartas a Nadie","Humo Lento"],["Patio Interno","Vecinos del Sur"],["Neón y Tierra","Delta Norte"],["Siete Siestas","Los Faroles"],["Radio Fantasma","Clara Monti"],["Óxido","Turbina"],["El Jardín Eléctrico","Pampa Sónica"],["Domingo Largo","Humo Lento"],["Transistor","Clara Monti"],["Bajo la Parra","Ramón Ibarlucea"],["Vidrio","Turbina"],["Neón y Tierra (Remaster 2011)","Delta Norte"],["Los Pájaros Contables","Orquesta Mínima"],["Tango para Robots","Orquesta Mínima"],["Costa Muda","Vecinos del Sur"],["Azul de Metileno","Pampa Sónica"],["Último Subte","Ana Quiroga Trío"],["Mapa del Ruido","Turbina"],["Verano Prestado","Clara Monti"],["Tres Temas Cortos","Humo Lento"],["Lo Mejor de Los Faroles","Los Faroles"],["Contraluz","Delta Norte"],["Faro Sur","Los Faroles"],["Plaza Vacía","Clara Monti"],["Motor de Agua","Turbina"],["Ocho Compases","Ana Quiroga Trío"]];   // los últimos 4 aparecen solo al buscar para agregar
   const P = [["#c8402f","#f2c14e","#1f2a44"],["#17594a","#e9d8a6","#ee9b00"],["#2b2d6e","#f28482","#f7ede2"],["#f4a259","#5b8e7d","#8c2f39"],["#0f4c81","#d9e8f5","#e4572e"],["#5c2751","#ef798a","#f7d6bf"],["#e0dfd5","#313638","#e8871e"]];
   const T = ["Apertura","La vereda de enfrente","Cuando baja el sol","Interferencia","Dos cuadras más","Canción sin puente","Marzo","El último en irse","Lado B","Volver temprano"];
   const D = {"Los Faroles":["rock","pop rock"],"Ana Quiroga Trío":["jazz"],"Humo Lento":["indie rock"],"Vecinos del Sur":[],"Delta Norte":["blues rock"],"Clara Monti":["synth-pop"],"Turbina":["heavy metal"],"Pampa Sónica":["electronic"],"Ramón Ibarlucea":["folklore"],"Orquesta Mínima":["tango","classical"]};
@@ -1261,7 +1351,7 @@ function demoData(){
       `<path d="M0 ${100+r}q75-80 150 0t150 0V300H0z" fill="${b}"/><path d="M0 ${170+r/2}q75-60 150 0t150 0V300H0z" fill="${c}"/>`][k];
     const s = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><path d="M0 0h300v300H0z" fill="${a}"/>${g}</svg>`);
     const n = i === 21 ? 4 : 7 + i%4;
-    return {id:"d"+i, ids:[artist], uri:"d"+i, name, artist, date:String(1971 + i*17%55), genres:D[artist], type:i === 21 ? "single" : i === 22 ? "compilation" : "album", n, added:String(1000-i), s, l:s, link:"#",
+    return {id:"d"+i, ids:[artist], uri:"d"+i, name, artist, date:i === 13 ? "2011" : String(1971 + i*17%55), genres:D[artist], type:i === 21 ? "single" : i === 22 ? "compilation" : "album", n, added:String(1000-i), s, l:s, link:"#",
       tracks:Array.from({length:n},(_,j) => ({name:T[(i+j)%10], ms:150000+((i*7+j*13)%17)*11000, uri:"d"+i+":"+j}))};
   });
 }
@@ -1281,7 +1371,7 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
@@ -1298,6 +1388,8 @@ addEventListener("online", cloudSync);
 $("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(!$("gEd").hidden) $("gSel").focus({preventScroll:true}); };
 $("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
 $("tF").onsubmit = addTyped; $("tEd").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editTags(); $("tBtn").focus({preventScroll:true}); } };
+$("more").ontoggle = () => { if($("more").open) showDup(); };
+$("uOpen").onclick = () => { $("more").open = false; $("dup").showModal(); $("uL").scrollTop = 0; showDup(); $("uT").focus(); }; $("uX").onclick = () => $("dup").close();
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
 $("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
