@@ -127,6 +127,8 @@ dialog::backdrop{background:#0007}
 #cF{display:grid;gap:6px;margin-top:16px}#cF input{width:100%;height:44px;padding:0 12px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 #cF label{font-size:13px;margin-top:6px}#cF .ctl{height:44px;margin-top:12px}#cOn{margin:16px 0 0}
 #devs .acts{margin:0}.box .acts>*{border:1px solid var(--line)}
+/* Quitar de la biblioteca */
+#rm .acts{margin:18px 0 0}#rm .acts .danger{background:#c4271b;border-color:#c4271b;color:#fff;font-weight:600}#rm .acts :disabled{opacity:.55}
 /* Agregar desde Spotify */
 #add{width:min(560px,94vw);max-height:min(760px,88vh);max-height:min(760px,88dvh);flex-direction:column;padding-bottom:0}
 #add[open]{display:flex}
@@ -248,7 +250,7 @@ dialog::backdrop{background:#0007}
     <p id="gLine"><span id="gNow"></span><button id="gBtn" aria-expanded="false" aria-controls="gEd">Corregir género</button></p>
     <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
-    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a></div>
+    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><button id="aRm">Quitar de la biblioteca</button></div>
     <ol id="aL"></ol></div>
   <img id="aI" alt="">
   <button class="close" id="aX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.6 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
@@ -274,6 +276,10 @@ dialog::backdrop{background:#0007}
   <div id="nPerm" hidden><p>Para agregar álbumes, Spotify pide un permiso nuevo. Se da una sola vez en cada equipo.</p><button class="ctl solid" id="nGo">Dar permiso</button></div>
   <p id="nS" role="status"></p>
   <div id="nL"></div>
+</dialog>
+<dialog id="rm" class="box" aria-labelledby="rT" aria-describedby="rP">
+  <h2 id="rT"></h2><p id="rP"></p>
+  <div class="acts"><button id="rNo" autofocus>Cancelar</button><button id="rGo"></button></div>
 </dialog>
 <div id="toast" role="alert" hidden></div>
 
@@ -307,7 +313,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- conexión (PKCE, sin servidor ni clave secreta) ---------- */
 const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const rnd = n => b64(crypto.getRandomValues(new Uint8Array(n)));
-async function login(back){   // back: búsqueda a retomar cuando se vuelve de dar el permiso
+async function login(back){   // back: búsqueda, o {rm: álbum a quitar}, a retomar cuando se vuelve de dar el permiso
   const verifier = rnd(48), state = rnd(16);
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   store.set("pkce", {verifier, state, back});
@@ -362,7 +368,8 @@ const img = (list, w) => { const s = [...(list || [])].sort((a,b) => (a.width||0
 const slim = ({added_at, album:a}) => ({id:a.id, ids:a.artists.map(x => x.id).filter(Boolean), uri:a.uri, name:a.name, artist:a.artists.map(x => x.name).join(", "),
   date:a.release_date || "", type:a.album_type, n:a.total_tracks, added:added_at, s:img(a.images,300), l:img(a.images,640),
   link:(a.external_urls && a.external_urls.spotify) || "https://open.spotify.com/album/" + a.id});
-let syncing = false, recent = [];   // recent: agregados desde la app, por si una lectura en curso todavía no los trae
+let syncing = false, recent = [], gone = [];   // agregados y quitados desde la app, por si una lectura en curso todavía no los refleja
+const settle = (all, t0) => { const seen = new Set(gone.filter(g => g.t > t0 - 60000).map(g => g.id)); return all.filter(a => !seen.has(a.id) && seen.add(a.id)); };
 async function sync(){
   if(syncing || demo) return; syncing = true;
   const first = !albums.length, all = [], t0 = Date.now();
@@ -371,14 +378,16 @@ async function sync(){
     while(url){
       const p = await api(url);
       all.push(...p.items.filter(i => i && i.album).map(slim));
-      if(first){ albums = all.slice(); if(all.length <= 50) render(); }
+      if(first){ albums = settle(all, t0); if(all.length <= 50) render(); }
       $("count").textContent = "Leyendo " + all.length + " de " + p.total;
       url = p.next;
     }
     all.unshift(...recent.filter(a => Date.parse(a.added) > t0 - 60000 && !all.some(x => x.id === a.id)));
-    albums = all; store.set("lib", {t:Date.now(), a:all});
+    albums = settle(all, t0); store.set("lib", {t:Date.now(), a:albums});
   }catch(e){ if(e.status === 403) toast("Spotify rechazó la cuenta. Revisar que esté agregada en “User Management” del panel."); else fail(e); }
-  syncing = false; render(); spotifyGenres();
+  syncing = false;
+  if(gone.some(g => g.t > t0 && !g.seen)){ gone.forEach(g => g.seen = 1); return sync(); }   // al quitar uno durante la lectura las páginas se corren y puede faltar otro
+  render(); spotifyGenres();
 }
 const isEp = a => a.type === "single" && a.n >= 4;
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -591,6 +600,7 @@ async function addAlbum(a, b){
   }
   const x = {...a, added:new Date().toISOString()};
   if(!albums.some(y => y.id === x.id)) albums = [x, ...albums];
+  gone = gone.filter(g => g.id !== x.id);
   if(!demo){ recent.push(x); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:[x, ...lib.a.filter(y => y.id !== x.id)]}); }
   let on = "";   // si es EP o compilado y están ocultos, se activan para que aparezca en el muro
   if(!inUse().includes(x)){ const k = x.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); on = " Se activó “Incluir " + (k === "comp" ? "compilados" : "EPs") + "”."; }
@@ -599,6 +609,37 @@ async function addAlbum(a, b){
   if(had){ const n = [...$("nL").querySelectorAll("[data-add]")].find(n => n.dataset.add === x.id); if(n) n.focus({preventScroll:true}); }
   toast("“" + x.name + "” ya está en la biblioteca." + on);
   if(!syncing) spotifyGenres();
+}
+
+/* ---------- quitar de la biblioteca ---------- */
+let rmA = null;
+function askRemove(a){
+  rmA = a; const ok = canAdd();
+  $("rT").textContent = "¿Quitar “" + a.name + "”?";
+  $("rP").textContent = ok ? "Se quita de tu biblioteca de Spotify, no solo de esta app. Se puede volver a agregar con el botón +, pero queda como recién guardado."
+    : "Para quitar álbumes, Spotify pide un permiso nuevo. Se da una sola vez en cada equipo y después se vuelve a esta pregunta.";
+  $("rGo").textContent = ok ? "Quitar" : "Dar permiso"; $("rGo").classList.toggle("danger", ok); $("rGo").disabled = $("rNo").disabled = false;
+  if(!$("rm").open) $("rm").showModal(); $("rNo").focus();
+}
+async function removeAlbum(){
+  const a = rmA; if(!canAdd()) return login({rm:a.id});
+  $("rGo").disabled = $("rNo").disabled = true; $("rGo").textContent = "Quitando…";
+  try{ if(!demo) await api("/me/library?uris=" + encodeURIComponent(a.uri), {method:"DELETE"}); }
+  catch(e){
+    if(e.status === 403 && /scope/i.test(e.message)){ const t = store.get("tok"); if(t){ t.s = ""; store.set("tok", t); } }
+    else fail(e);
+    if($("rm").open) askRemove(a);
+    return;
+  }
+  const at = shown.findIndex(x => x.id === a.id);
+  albums = albums.filter(x => x.id !== a.id);
+  if(demo){ if(!extra.some(x => x.id === a.id)) extra.push(a); }
+  else{ gone.push({id:a.id, t:Date.now()}); recent = recent.filter(x => x.id !== a.id); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:lib.a.filter(x => x.id !== a.id)}); }
+  if($("rm").open) $("rm").close();
+  if(isOpen && current.id === a.id) closeAlbum();
+  render();
+  const next = recs()[Math.min(Math.max(at,0), shown.length - 1)]; if(next && !isOpen) next.focus({preventScroll:true});
+  toast("“" + a.name + "” ya no está en la biblioteca.");
 }
 
 /* ---------- muro ---------- */
@@ -826,6 +867,7 @@ $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIR
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
 $("demo").onclick = () => { demo = true; edits = {}; const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
+$("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = removeAlbum; $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
 $("q").oninput = render; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
@@ -840,7 +882,7 @@ addEventListener("online", cloudSync);
 $("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(!$("gEd").hidden) $("gSel").focus({preventScroll:true}); };
 $("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; hits = []; showSetup(); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
@@ -871,6 +913,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
   const lib = store.get("lib"); if(lib) albums = lib.a;
   showApp(); poll(); cloudSync();
   if(typeof back === "string") openAdd(back);
+  else if(back && back.rm){ const a = albums.find(a => a.id === back.rm); if(a){ openAlbum(a); askRemove(a); } }
   if(note) toast(note);
   // Una biblioteca guardada por la versión anterior no trae los artistas: se vuelve a leer.
   if(!lib || lib.a.some(a => !a.ids) || Date.now() - lib.t > 3600e3) sync(); else spotifyGenres();
