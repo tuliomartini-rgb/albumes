@@ -94,6 +94,7 @@ summary::-webkit-details-marker{display:none}
 .acts .play{background:var(--on);color:var(--cover);font-weight:650;gap:7px}
 .acts .play svg{width:15px;height:15px}
 #album :focus-visible{outline-color:var(--on)}
+#aW{font-size:14px}#aRe{margin-top:8px;min-height:44px;padding:0 16px;border:1px solid var(--on);border-radius:22px}
 ol{list-style:none;padding:0}
 #aL{columns:270px 2;column-gap:28px}
 #aL li{break-inside:avoid;display:flex;align-items:center}
@@ -256,6 +257,7 @@ dialog::backdrop{background:#0007}
     <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
     <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><button id="aRm">Quitar de la biblioteca</button></div>
+    <div id="aW" hidden><p id="aS" role="status"></p><button id="aRe">Probar de nuevo</button></div>
     <ol id="aL"></ol></div>
   <img id="aI" alt="">
   <button class="close" id="aX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.6 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
@@ -352,7 +354,8 @@ async function api(path, opt = {}, tries = 0){
   catch{ throw new Error("No hay conexión con Spotify. Revisar internet y probar de nuevo."); }
   if(r.status === 401 && !opt.force) return api(path, {...opt, force:true}, tries);
   if(r.status === 429){
-    const s = Number(r.headers.get("Retry-After")) || 5 * (tries + 1);
+    const after = Number(r.headers.get("Retry-After")), s = after || 5 * (tries + 1), quota = /QUOTA_EXCEEDED/.test(await r.text().catch(() => ""));
+    if(quota) throw new Error("Se alcanzó el límite de pedidos de Spotify. Probar de nuevo " + (!after ? "más tarde." : "en " + (after < 5400 ? Math.ceil(after/60) + " minutos." : Math.round(after/3600) + " horas.")));
     if(tries < 3 && s <= 30){ await wait(s * 1000); return api(path, opt, tries + 1); }
     throw new Error("Spotify limitó los pedidos por un rato. Probar de nuevo más tarde.");
   }
@@ -736,32 +739,45 @@ function paint(all){   // fondo: color principal de la tapa; artista: el primer 
   s.setProperty("--cover", rgb(c)); s.setProperty("--on", dark ? "#fff" : "#000"); s.setProperty("--two", two ? rgb(two) : "var(--on)");
 }
 const mmss = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000)%60).padStart(2,"0");
+const meta = (a, n) => [a.date.slice(0,4), a.n + (a.n === 1 ? " tema" : " temas"), n].filter(Boolean).join(", ");
+const trackMem = new Map();   // temas ya leídos en esta sesión, para no pedirlos otra vez
 async function tracks(a){
   if(demo) return a.tracks;
+  if(trackMem.has(a.id)) return trackMem.get(a.id);
   const out = []; let u = "/albums/" + a.id + "/tracks?limit=50";
-  while(u){ const p = await api(u); out.push(...p.items.map(t => ({name:t.name, ms:t.duration_ms, uri:t.uri}))); u = p.next; }
-  return out;
+  while(u){ const p = await api(u); if(!p || !p.items) throw new Error("Spotify no envió las canciones de este álbum."); out.push(...p.items.filter(Boolean).map(t => ({name:t.name, ms:t.duration_ms, uri:t.uri}))); u = p.next; }
+  if(!out.length) throw new Error("Spotify no envió las canciones de este álbum.");
+  trackMem.set(a.id, out); return out;
 }
 async function openAlbum(a, random){
   current = a; fromRandom = !!random;
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
-  const meta = n => [a.date.slice(0,4), a.n + (a.n === 1 ? " tema" : " temas"), n].filter(Boolean).join(", ");
-  $("aM").textContent = meta(); $("aI").src = a.l || a.s; $("aLink").href = a.link; $("aLink").hidden = demo; $("aAgain").hidden = !random;
-  $("aL").replaceChildren(); $("gEd").hidden = true;
+  $("aM").textContent = meta(a); $("aI").src = a.l || a.s; $("aLink").href = a.link; $("aLink").hidden = demo; $("aAgain").hidden = !random;
+  $("aL").replaceChildren(); $("aW").hidden = true; $("gEd").hidden = true;
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
   showGenre(); place(); $("aPlay").focus({preventScroll:true});
   recOf(a).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
-  tint(a.s).then(c => { if(current === a) paint(c); });
+  tint(a.s).then(c => { if(current.id === a.id) paint(c); });
+  showTracks(a);
+}
+/* La biblioteca se puede volver a leer mientras llegan los temas y cambiar el objeto del álbum: por eso se compara el pedido y no el objeto. */
+let trackRun = 0;
+async function showTracks(a){
+  const run = ++trackRun, say = (m, again) => { $("aW").hidden = !m; $("aS").textContent = m; $("aRe").hidden = !again; };
+  say("Cargando canciones…");
+  const slow = setTimeout(() => { if(run === trackRun) say("Spotify está tardando. La app sigue intentando…"); }, 5000);
   try{
-    const ts = await tracks(a); if(current !== a) return;
-    $("aM").textContent = meta(Math.round(ts.reduce((s,t) => s + t.ms, 0)/60000) + " min");
+    const ts = await tracks(a); if(run !== trackRun) return;
+    say("");
+    $("aM").textContent = meta(a, Math.round(ts.reduce((s,t) => s + t.ms, 0)/60000) + " min");
     $("aL").replaceChildren(...ts.map((t,i) => { const li = el("li"), b = el("button","tr"); b.dataset.uri = t.uri;
       b.append(el("span",null,i+1), el("span",null,t.name), el("span",null,mmss(t.ms))); b.onclick = () => play(a,i); li.append(b);
       if(likeable(t.uri)){ const h = $("nLike").cloneNode(true); h.removeAttribute("id"); h.className = "like"; h.hidden = false; h.dataset.like = t.uri; h.onclick = () => toggleLike(t); li.append(h); }
       return li; }));
     mark(); showLikes(); loadLikes(ts.map(t => t.uri));
-  }catch(e){ fail(e); }
+  }catch(e){ if(run !== trackRun) return; if(e.expired) return fail(e); $("aL").replaceChildren(); say("No se pudieron cargar las canciones. " + e.message, true); }
+  finally{ clearTimeout(slow); }
 }
 function showGenre(){
   const a = current; $("gNow").textContent = a.gr + (editOf(a) ? " (corregido)" : ""); $("gBtn").setAttribute("aria-expanded", !$("gEd").hidden);
@@ -770,7 +786,7 @@ function showGenre(){
 }
 const closeAlbum = () => { if(!isOpen) return; hideAlbum(); if(history.state && history.state.album) history.back(); };
 function hideAlbum(){
-  const back = $("album").contains(document.activeElement); isOpen = false; $("album").hidden = true; document.body.append($("album"));
+  const back = $("album").contains(document.activeElement); isOpen = false; trackRun++; $("album").hidden = true; document.body.append($("album"));
   recs().forEach(b => b.setAttribute("aria-expanded", false));
   const r = back && current && recOf(current); if(r) r.focus({preventScroll:true});
 }
@@ -916,7 +932,7 @@ $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIR
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
 $("demo").onclick = () => { liked.clear(); likeAt.clear(); demo = true; edits = {}; const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
-$("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
+$("aRe").onclick = () => showTracks(current); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
 $("q").oninput = render; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
