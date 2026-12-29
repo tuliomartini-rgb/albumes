@@ -51,13 +51,13 @@ summary::-webkit-details-marker{display:none}
 #filters{padding:14px var(--pad) 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:start}
 #filters>.lb{line-height:38px;color:var(--soft);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:3px}
-#sD,#sG,#sT,#sR{display:none}
+#sD,#sG,#sT,#sR,#sH{display:none}
 .chips button{flex:none;height:32px;padding:0 13px;border-radius:16px;background:var(--top);border:1px solid transparent;font-variant-numeric:tabular-nums}
 .chips button:hover{background:var(--hit)}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .chips small{font-size:12px;opacity:.72;margin-left:5px}
 #ord{grid-column:3;grid-row:1;display:flex;gap:8px}#sort{padding:0 8px}
-#fG,#fT,#fR,#fS{grid-column:2/4}
+#fG,#fT,#fR,#fH,#fS{grid-column:2/4}
 /* Filtros guardados: el × va pegado al que está puesto */
 #fS .x{padding:0;width:32px;display:inline-grid;place-items:center}#fS .x svg{width:11px;height:11px}
 .chips .save{background:none;border:1px dashed var(--acc);color:var(--acc)}
@@ -87,7 +87,7 @@ summary::-webkit-details-marker{display:none}
 .info{min-width:0}
 .info h2{font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.018em;text-wrap:balance;overflow-wrap:anywhere;padding-right:40px}
 .info h2+p{color:var(--two);font-size:17px;margin-top:3px}
-#aM{margin-top:3px;font-size:13px}
+#aM,#hN{margin-top:3px;font-size:13px}
 #gLine{margin-top:3px;font-size:13px;display:flex;gap:10px;align-items:center}
 #gBtn{text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:13px}
 #gEd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:12px;border:1px solid color-mix(in srgb,var(--on) 35%,transparent);border-radius:10px}
@@ -209,7 +209,7 @@ dialog::backdrop{background:#0007}
   #dup{padding:18px 16px 0}#uL{margin:12px -16px 0;padding:0 16px 16px}#uL .grp{padding:0 10px 10px}#uL .see{grid-template-columns:60px minmax(0,1fr);gap:10px}#uL .see img{width:60px;height:60px}
   #filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   #filters>.lb,#filters>.chips{display:none}
-  #sD,#sG,#sT,#sR{display:block}#ord{display:none}
+  #sD,#sG,#sT,#sR,#sH{display:block}#ord{display:none}
   #filters.tagged{grid-template-columns:repeat(2,minmax(0,1fr))}
   #filters select{width:100%;min-width:0;padding:0 6px;font-size:14px;text-overflow:ellipsis}
   #filters select.set{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
@@ -249,9 +249,10 @@ dialog::backdrop{background:#0007}
   header>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #q{flex:1 1 0;order:0;height:44px}.ctl{height:44px}.tools .ctl{padding:0 13px}#addB.ctl{padding:0}
   #filters,#filters.tagged{padding-top:12px;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-  #filters select,#sum select{-webkit-appearance:none;appearance:none;font-size:16px;padding:0 24px 0 12px;
+  #filters select,#sum select,#fW select{-webkit-appearance:none;appearance:none;font-size:16px;padding:0 24px 0 12px;
     background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a8a90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center/10px 16px}
-  #filters select.set{background-color:var(--acc)}
+  #filters select.set,#fW select.set{background-color:var(--acc)}#fW select.set{color:var(--onacc);border-color:var(--acc);font-weight:600}
+  #fW{display:flex;align-items:flex-end;padding-left:var(--pad)}#fW select{flex:none;margin-top:8px;max-width:166px;text-overflow:ellipsis}#fW #fS{flex:1;min-width:0;padding-left:8px}
   #filters.rated{grid-template-columns:repeat(2,minmax(0,1fr)) 66px;gap:6px}#filters.tagged.rated{grid-template-columns:repeat(3,minmax(0,1fr)) 66px}
   #filters.rated select{padding:0 17px 0 10px;background-position:right 5px center}#filters.rated #sR.set{padding:0 6px;background-image:none;text-align:center;text-align-last:center}
   #fS{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:8px var(--pad) 0}#fS::-webkit-scrollbar{display:none}
@@ -339,26 +340,27 @@ dialog::backdrop{background:#0007}
     </div>
   </header>
   <section id="filters" aria-label="Filtros">
-    <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select><select id="sT" class="ctl" aria-label="Etiqueta" hidden></select><select id="sR" class="ctl" aria-label="Puntaje" hidden></select>
+    <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select><select id="sT" class="ctl" aria-label="Etiqueta" hidden></select><select id="sR" class="ctl" aria-label="Puntaje" hidden></select><select id="sH" class="ctl" aria-label="Escucha"></select>
     <span class="lb">Década</span><div class="chips" id="fD" role="group" aria-label="Década"></div>
     <div id="ord"><button class="ctl" id="clr" title="Quitar los filtros y borrar la búsqueda" aria-label="Limpiar filtros y búsqueda" disabled>Limpiar</button>
     <select id="sort" class="ctl" aria-label="Ordenar">
       <option value="added">Recién guardados</option><option value="artist">Artista</option>
-      <option value="new">Más nuevos</option><option value="old">Más viejos</option><option value="rate">Mejor puntaje</option>
+      <option value="new">Más nuevos</option><option value="old">Más viejos</option><option value="rate">Mejor puntaje</option><option value="forgot">Más olvidados</option>
     </select></div>
     <span class="lb">Género</span><div class="chips" id="fG" role="group" aria-label="Género"></div>
     <span class="lb" id="lT" hidden>Etiqueta</span><div class="chips" id="fT" role="group" aria-label="Etiqueta" hidden></div>
     <span class="lb" id="lR" hidden>Puntaje</span><div class="chips" id="fR" role="group" aria-label="Puntaje" hidden></div>
+    <span class="lb">Escucha</span><div class="chips" id="fH" role="group" aria-label="Escucha"></div>
     <span class="lb" id="lS" hidden>Guardados</span><div class="chips" id="fS" role="group" aria-label="Filtros guardados" hidden></div>
     <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
   </section>
-  <div id="sum"></div>
+  <div id="fW"></div><div id="sum"></div>
   <main id="wall"></main>
   <div class="note" id="empty" hidden></div>
 </div>
 
 <section id="album" aria-labelledby="aT" hidden>
-  <div class="info"><div id="aH"><h2 id="aT"></h2><p id="aA"></p><p id="aM"></p>
+  <div class="info"><div id="aH"><h2 id="aT"></h2><p id="aA"></p><p id="aM"></p><p id="hN"></p>
     <div id="rate"><div id="scL"><div id="scS" role="group" aria-label="Puntaje"></div><button id="scB" aria-expanded="false" aria-controls="scE"></button></div>
       <p id="scP" hidden></p>
       <form id="scE" hidden><textarea id="scI" maxlength="300" enterkeyhint="done" placeholder="Ej.: me lo recomendó Tuty" aria-label="Nota"></textarea><button>Guardar nota</button></form></div>
@@ -432,7 +434,7 @@ const store = {
   set(k,v){ mem[k] = v; try{ localStorage.setItem("alb." + k, JSON.stringify(v)); }catch{} },
   del(k){ delete mem[k]; try{ localStorage.removeItem("alb." + k); }catch{} }
 };
-let fDec = "", fGen = "", fTag = "", fRate = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
+let fDec = "", fGen = "", fTag = "", fRate = "", fHear = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
 let prefs = Object.assign({sort:"added", bare:false, ep:false, comp:false, fill:true}, store.get("prefs"));
 const clientId = () => CLIENT_ID || store.get("cid") || "";
 
@@ -530,7 +532,7 @@ const isEp = a => a.type === "single" && a.n >= 4;
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const byArtist = (a,b) => norm(a.artist).replace(/^(the|los|las|la|el) /,"").localeCompare(norm(b.artist).replace(/^(the|los|las|la|el) /,"")) || a.date.localeCompare(b.date);
 const sorts = {added:(a,b) => b.added.localeCompare(a.added), artist:byArtist, new:(a,b) => b.date.localeCompare(a.date), old:(a,b) => a.date.localeCompare(b.date),
-  rate:(a,b) => b.stars - a.stars || b.added.localeCompare(a.added)};
+  rate:(a,b) => b.stars - a.stars || b.added.localeCompare(a.added), forgot:(a,b) => a.since - b.since || a.added.localeCompare(b.added)};
 
 function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 
@@ -581,7 +583,7 @@ function setGenre(a, scope, v){   // scope: "al" solo este álbum, "ar" todo el 
   $("gEd").hidden = true; render(); if(isOpen){ showGenre(); $("gBtn").focus({preventScroll:true}); }
   toast((scope === "al" ? "“" + a.name + "”" : a.artist) + ": " + a.gr + ".");
 }
-function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); readTags(); readRates(); }
+function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); readTags(); readRates(); readHeard(); }
 
 /* ---------- etiquetas ----------
    {"al:idÁlbum|clave": {v:nombre ("" = quitada), t:cuándo, s:1 si ya está en la planilla}}. Una entrada por álbum y etiqueta: así dos equipos
@@ -667,14 +669,39 @@ function editNote(save){
   showRate(); (open ? $("scI") : $("scB")).focus({preventScroll:!open});
 }
 
+/* ---------- escuchados y olvidados ----------
+   {"al:idÁlbum": {v:fecha de la última vez, t:cuándo, s:1 si ya está en la planilla}}. Se anota al reproducir un disco desde la app, sin pedidos extra a Spotify.
+   Olvidado: ni se guardó ni se puso en los últimos 3 meses. Así un disco recién agregado no cuenta como olvidado, aunque nunca se haya puesto. */
+let heard = store.get("heard") || {}, hearKeep = null, hearNew = false;   // hearKeep: cómo estaba el disco al abrirlo; hearNew: el muro todavía no refleja lo que se puso
+const FORGOT = 90 * 864e5, hearNames = {olvidados:"Olvidados", nunca:"Nunca puestos", escuchados:"Escuchados"};
+function lastOf(a){   // la planilla se puede tocar a mano: lo que no es una fecha no cuenta
+  const e = heard["al:" + a.id], v = e ? e.v : "", t = /^\d{4}-\d\d-\d\d/.test(v) ? Date.parse(v.length === 10 ? v + "T12:00" : v) : 0; return Math.min(t || 0, Date.now());
+}
+/* El disco abierto queda en su lugar aunque se lo ponga: si no, en "Olvidados" se cerraría justo al tocar Reproducir. Al cerrarlo se acomoda. */
+function readHeard(){
+  for(const a of albums){
+    a.last = lastOf(a); const l = isOpen && hearKeep && hearKeep.id === a.id ? hearKeep.last : a.last;
+    a.since = Math.max(Date.parse(a.added) || 0, l); a.hear = [Date.now() - a.since > FORGOT && "olvidados", l ? "escuchados" : "nunca"].filter(Boolean);
+  }
+}
+function setHeard(a){
+  const k = "al:" + a.id, t = Math.max(Date.now(), heard[k] ? heard[k].t + 1 : 0); heard[k] = {v:new Date().toISOString(), t};
+  if(!demo){ store.set("heard", heard); cloudSoon(); }
+  if(isOpen){ hearNew = true; current.last = lastOf(current); showHeard(); } else render();
+}
+function showHeard(){
+  const day = t => new Date(t).setHours(0,0,0,0), l = current.last, d = Math.round((day(Date.now()) - day(l)) / 864e5), m = Math.floor(d / 30.4), y = Math.floor(d / 365);
+  $("hN").textContent = !l ? "Nunca puesto desde la app" : "Puesto por última vez " + (d < 1 ? "hoy" : d < 2 ? "ayer" : "hace " + (d < 31 ? d + " días" : y ? y + (y === 1 ? " año" : " años") : m + (m === 1 ? " mes" : " meses")));
+}
+
 /* ---------- filtros guardados ----------
    {"década|género|clave de etiqueta": {v:JSON con d, g y t ("" = borrado), t:cuándo, s:1 si ya está en la planilla}}. La misma combinación guardada
    en dos equipos es una sola. El nombre se arma con los filtros, así no hay que escribir nada. */
 let filt = store.get("filt") || {};
-const filtKey = f => [f.d, f.g, tagKey(f.t), ...(f.r ? [f.r] : [])].join("|"), filtNow = () => ({d:fDec, g:fGen, t:fTag, ...(fRate && {r:fRate})});   // sin puntaje queda igual que los guardados de antes
-const filtName = f => [f.d && decadeName(f.d), f.g, f.t && (tagNames.get(tagKey(f.t)) || f.t), f.r && rateNames[f.r]].filter(Boolean).join(" + ");
+const filtKey = f => [f.d, f.g, tagKey(f.t), ...(f.r ? [f.r] : []), ...(f.h ? [f.h] : [])].join("|"), filtNow = () => ({d:fDec, g:fGen, t:fTag, ...(fRate && {r:fRate}), ...(fHear && {h:fHear})});   // sin puntaje ni escucha queda igual que los guardados de antes
+const filtName = f => [f.d && decadeName(f.d), f.g, f.t && (tagNames.get(tagKey(f.t)) || f.t), f.r && rateNames[f.r], f.h && hearNames[f.h]].filter(Boolean).join(" + ");
 function readFilt(v){   // la planilla se puede tocar a mano: lo que no se entiende no se muestra
-  try{ const o = JSON.parse(v), f = {d:String(o.d || ""), g:String(o.g || ""), t:String(o.t || ""), ...(rateNames[o.r] && {r:String(o.r)})}; return (!f.d || /^\d{3}0$/.test(f.d)) && filtName(f) ? f : null; }catch{ return null; }
+  try{ const o = JSON.parse(v), f = {d:String(o.d || ""), g:String(o.g || ""), t:String(o.t || ""), ...(rateNames[o.r] && {r:String(o.r)}), ...(Object.hasOwn(hearNames, o.h) && {h:String(o.h)})}; return (!f.d || /^\d{3}0$/.test(f.d)) && filtName(f) ? f : null; }catch{ return null; }
 }
 const savedFilt = () => { const m = new Map(); for(const e of Object.values(filt)){ const f = e.v && readFilt(e.v); if(f) m.set(filtKey(f), f); } return [...m.values()].sort((a,b) => byName(filtName(a), filtName(b))); };
 function setFilt(f, on){
@@ -688,12 +715,12 @@ function setFilt(f, on){
 let filtSeen = "";
 function showFilt(base){
   const list = savedFilt(), cur = filtKey(filtNow()), box = $("fS"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, left = box.scrollLeft, out = [];
-  if([fDec, fGen, fTag, fRate].filter(Boolean).length > 1 && !list.some(f => filtKey(f) === cur)){
+  if([fDec, fGen, fTag, fRate, fHear].filter(Boolean).length > 1 && !list.some(f => filtKey(f) === cur)){
     const f = filtNow(), b = el("button", "save", "Guardar " + filtName(f)); b.onclick = () => setFilt(f, true); out.push(b); }
   for(const f of list){
     const k = filtKey(f), on = k === cur, t = tagKey(f.t), b = el("button", null, filtName(f)); b.dataset.k = k; b.setAttribute("aria-pressed", on);
-    b.append(el("small", null, base.filter(a => (!f.d || decade(a) === f.d) && (!f.g || a.gr === f.g) && (!t || a.tags.some(x => tagKey(x) === t)) && (!f.r || a.stars >= +f.r)).length));
-    b.onclick = () => { if(on) fDec = fGen = fTag = fRate = ""; else{ $("q").value = ""; fDec = f.d; fGen = f.g; fTag = t ? tagNames.get(t) || f.t : ""; fRate = f.r || ""; } render(); };
+    b.append(el("small", null, base.filter(a => (!f.d || decade(a) === f.d) && (!f.g || a.gr === f.g) && (!t || a.tags.some(x => tagKey(x) === t)) && (!f.r || a.stars >= +f.r) && (!f.h || a.hear.includes(f.h))).length));
+    b.onclick = () => { hearKeep = null; if(on) fDec = fGen = fTag = fRate = fHear = ""; else{ $("q").value = ""; fDec = f.d; fGen = f.g; fTag = t ? tagNames.get(t) || f.t : ""; fRate = f.r || ""; fHear = f.h || ""; } render(); };
     out.push(b);
     if(on){ const x = el("button", "x"); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
       x.title = "Borrar de los guardados"; x.setAttribute("aria-label", "Borrar de los guardados: " + filtName(f)); x.onclick = () => setFilt(f, false); out.push(x); }
@@ -789,6 +816,7 @@ async function cloudSync(){
     const fresh = (o, f) => Object.entries(o).filter(([,e]) => !e.s).map(([k,e]) => { const [id, campo] = f(k); return {id, campo, valor:e.v, nombre:nameOf(id), t:e.t}; });
     const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; }),
       ...fresh(rates, k => k.split("|")),   // campos "puntaje" y "nota"
+      ...fresh(heard, k => [k, "escuchado"]),   // valor: fecha y hora
       ...fresh(plist, k => { const i = k.indexOf("|"); return [k.slice(0,i), k.slice(i+1)]; }),   // campos "lista:", "cancion" y "puesta:"
       ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; }),
       ...fresh(apart, k => ["duplicados", DUP + k]).map(c => ({...c, nombre:c.campo.slice(DUP.length).split("|").map(i => nameOf("al:" + i)).filter(Boolean).join(" / ")}))];
@@ -804,16 +832,17 @@ async function cloudSync(){
       else if(f.id === "duplicados" && f.campo.startsWith(DUP)) take(apart, f.campo.slice(DUP.length), f);
       else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
       else if(/^(puntaje|nota)$/.test(f.campo) && f.id.startsWith("al:")) take(rates, f.id + "|" + f.campo, f);
+      else if(f.campo === "escuchado" && f.id.startsWith("al:")) take(heard, f.id, f);
       else if((f.id === "listas" && f.campo.startsWith(LIST)) || (f.id.startsWith("al:") && (f.campo === "cancion" || f.campo.startsWith(PUESTA)))) take(plist, f.id + "|" + f.campo, f);
     }
-    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); store.set("rates", rates); store.set("plist", plist); cloud.t = Date.now(); store.set("cloud", cloud);
+    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); store.set("rates", rates); store.set("heard", heard); store.set("plist", plist); cloud.t = Date.now(); store.set("cloud", cloud);
     if(changed && !$("app").hidden) render();
   }catch(e){ cloudErr = e.message; }
   cloudBusy = false; showCloud(); if(!cloudErr) plSync(); return !cloudErr;
 }
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
-  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, las etiquetas y sus playlists, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, cuándo se puso cada disco, las etiquetas y sus playlists, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
     cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
 }
 async function cloudConnect(e){
@@ -821,7 +850,7 @@ async function cloudConnect(e){
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates), ...Object.values(plist)]) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates), ...Object.values(heard), ...Object.values(plist)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -1185,11 +1214,12 @@ function chips(box, pick, list, name, sel, order, set){
   const n = Object.create(null); for(const a of list) for(const k of [].concat(name(a))) if(k) n[k] = (n[k] || 0) + 1;
   if(sel && !n[sel]) n[sel] = 0;
   const keys = Object.keys(n).sort((a,b) => order(a,b,n));
-  pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? (pick.id === "sR" ? "★" : pick.getAttribute("aria-label")) : pick.id === "sR" ? (k === "5" ? "5★" : "4★+") : (pick.id === "sD" ? decadeName(k) : k) + " (" + n[k] + ")"); o.value = k; return o; }));
+  pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? (pick.id === "sR" ? "★" : pick.getAttribute("aria-label")) : pick.id === "sR" ? (k === "5" ? "5★" : "4★+") : (pick.id === "sD" ? decadeName(k) : pick.id === "sH" ? hearNames[k] : k) + " (" + n[k] + ")"); o.value = k; return o; }));
   pick.value = sel; pick.classList.toggle("set", !!sel); pick.onchange = () => { set(pick.value); render(); };
   const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   box.replaceChildren(...["", ...keys].map(k => {
-    const b = el("button", null, !k ? (box.id === "fG" || box.id === "fR" ? "Todos" : "Todas") : box.id === "fD" ? decadeName(k) : box.id === "fR" ? (k === "5" ? "5 estrellas" : "4 estrellas o más") : k); b.dataset.k = k;
+    const b = el("button", null, !k ? (/^f[GRH]$/.test(box.id) ? "Todos" : "Todas") : box.id === "fD" ? decadeName(k) : box.id === "fR" ? (k === "5" ? "5 estrellas" : "4 estrellas o más") : box.id === "fH" ? hearNames[k] : k); b.dataset.k = k;
+    if(k === "olvidados") b.title = "Ni guardados ni puestos en los últimos 3 meses";
     if(k) b.append(el("small", null, n[k])); b.setAttribute("aria-pressed", k === sel);
     b.onclick = () => { set(k === sel ? "" : k); render(); }; return b; }));
   if(had !== null){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
@@ -1198,15 +1228,16 @@ function render(){
   tag();
   const words = norm($("q").value).split(/\s+/).filter(Boolean), base = inUse();
   const found = base.filter(a => { const h = norm(a.name + " " + a.artist + " " + a.date.slice(0,4)); return words.every(w => h.includes(w)); });
-  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, inT = a => !fTag || a.tags.includes(fTag), inR = a => a.stars >= +fRate, some = words.length || fDec || fGen || fTag || fRate;
-  shown = found.filter(a => inD(a) && inG(a) && inT(a) && inR(a)).sort(sorts[prefs.sort] || sorts.added);
-  chips($("fD"), $("sD"), found.filter(a => inG(a) && inT(a) && inR(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
-  chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a) && inR(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
-  chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a) && inR(a)), a => a.tags, fTag, byName, k => fTag = k);
-  chips($("fR"), $("sR"), found.filter(a => inD(a) && inG(a) && inT(a)), a => ["5","4"].filter(k => a.stars >= +k), fRate, (a,b) => b - a, k => fRate = k);
+  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, inT = a => !fTag || a.tags.includes(fTag), inR = a => a.stars >= +fRate, inH = a => !fHear || a.hear.includes(fHear), some = words.length || fDec || fGen || fTag || fRate || fHear;
+  shown = found.filter(a => inD(a) && inG(a) && inT(a) && inR(a) && inH(a)).sort(sorts[prefs.sort] || sorts.added);
+  chips($("fD"), $("sD"), found.filter(a => inG(a) && inT(a) && inR(a) && inH(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
+  chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a) && inR(a) && inH(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
+  chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a) && inR(a) && inH(a)), a => a.tags, fTag, byName, k => fTag = k);
+  chips($("fR"), $("sR"), found.filter(a => inD(a) && inG(a) && inT(a) && inH(a)), a => ["5","4"].filter(k => a.stars >= +k), fRate, (a,b) => b - a, k => fRate = k);
+  const hk = Object.keys(hearNames); chips($("fH"), $("sH"), found.filter(a => inD(a) && inG(a) && inT(a) && inR(a)), a => a.hear, fHear, (a,b) => hk.indexOf(a) - hk.indexOf(b), k => { fHear = k; hearKeep = null; });
   const rated = !!fRate || base.some(a => a.stars > 3); $("lR").hidden = $("fR").hidden = $("sR").hidden = !rated; $("filters").classList.toggle("rated", rated);
   const tagged = !!fTag || base.some(a => a.tags.length); $("lT").hidden = $("fT").hidden = $("sT").hidden = !tagged; $("filters").classList.toggle("tagged", tagged);
-  showFilt(base); $("filters").hidden = !base.length; $("clr").disabled = !some; showGen(); showFill();
+  showFilt(base); $("filters").hidden = $("fW").hidden = !base.length; $("clr").disabled = !some; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
   if(!syncing) $("count").textContent = (some ? shown.length + " de " : "") + base.length + (demo ? " (demo)" : base.length === 1 ? " álbum" : " álbumes");
@@ -1221,7 +1252,7 @@ function render(){
   const foc = isOpen && $("album").contains(document.activeElement) ? document.activeElement : null;   // mover el panel quita el foco
   if(isOpen) document.body.append($("album"));   // si no, se perdería al rehacer el muro
   $("wall").replaceChildren(f);
-  if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); showTags(); showRate(); if(foc && foc.isConnected) foc.focus({preventScroll:true}); } else closeAlbum(); }
+  if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); showTags(); showRate(); showHeard(); if(foc && foc.isConnected) foc.focus({preventScroll:true}); } else closeAlbum(); }
   mark(); if($("dup").open) showDup();
   const em = $("empty"); em.hidden = shown.length > 0 || syncing;
   if(!em.hidden){
@@ -1231,16 +1262,16 @@ function render(){
     const q = $("q").value.trim(); if(q){ const s = el("button","ctl solid","Buscar “" + q + "” en Spotify"); s.onclick = () => openAdd(q); em.append(s); }
   }
 }
-const clearFilters = () => { $("q").value = fDec = fGen = fTag = fRate = ""; };
+const clearFilters = () => { $("q").value = fDec = fGen = fTag = fRate = fHear = ""; };
 
 /* ---------- pantalla: Mac, iPad o iPhone ---------- */
 const PHONE = matchMedia("(max-width:640px)"), TOUCH = matchMedia("(any-pointer:coarse)");
 /* En pantallas táctiles algunas piezas cambian de lugar. Se mueven de verdad, y no solo a la vista, para que VoiceOver y el teclado sigan el mismo orden. */
 function layout(){
   const phone = PHONE.matches, compact = phone || TOUCH.matches;
-  if(phone){ $("sum").prepend($("count")); $("sum").append($("clr"), $("sort"), $("gen")); $("filters").after($("fS")); }
-  else{ document.querySelector("header>div").append($("count")); $("ord").append($("clr"), $("sort")); $("filters").append($("fS"), $("gen")); }
-  const acts = $("aPlay").parentNode; compact ? $("aM").after(acts) : $("aH").append(acts);
+  if(phone){ $("sum").prepend($("count")); $("sum").append($("clr"), $("sort"), $("gen")); $("fW").append($("sH"), $("fS")); }
+  else{ document.querySelector("header>div").append($("count")); $("ord").append($("clr"), $("sort")); $("sR").after($("sH")); $("filters").append($("fS"), $("gen")); }
+  const acts = $("aPlay").parentNode; compact ? $("aM").after(acts) : $("aH").append(acts);   // con el iPad acostado, Reproducir tiene que quedar a la vista
   (phone ? $("aB") : compact ? $("aH") : acts).append($("aRm"));
   compact ? $("album").prepend($("aX")) : $("album").append($("aX"));
   if(isOpen) place();
@@ -1422,9 +1453,10 @@ async function openAlbum(a, random){
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
   $("aM").textContent = meta(a); $("aI").src = a.l || a.s; spotifyLink("aLink", "aWeb", a); $("aLink").hidden = demo; $("aAgain").hidden = !random;
   $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = $("scE").hidden = $("plE").hidden = true;
+  hearKeep = {id:a.id, last:lastOf(a)}; if(hearNew){ hearNew = false; render(); }
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
-  showGenre(); showTags(); showRate(); place(); $("aPlay").focus({preventScroll:true});
+  a.last = lastOf(a); showGenre(); showTags(); showRate(); showHeard(); place(); $("aPlay").focus({preventScroll:true});
   (TOUCH.matches && innerHeight < 500 ? $("album") : recOf(a)).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
   tint(a.s).then(c => { if(current.id === a.id) paint(c); });
   showTracks(a);
@@ -1471,6 +1503,7 @@ function showGenre(){
 const closeAlbum = () => { if(!isOpen) return; hideAlbum(); if(history.state && history.state.album) history.back(); };
 function hideAlbum(){
   const back = $("album").contains(document.activeElement); keepNote(); $("scE").hidden = true; isOpen = false; trackRun++; $("album").hidden = true; document.body.append($("album"));
+  hearKeep = null; if(hearNew){ hearNew = false; render(); }
   recs().forEach(b => b.setAttribute("aria-expanded", false));
   const r = back && current && recOf(current); if(r) r.focus({preventScroll:true});
 }
@@ -1528,7 +1561,7 @@ async function toggleLike(t){
 
 /* ---------- reproducción ---------- */
 async function play(a, pos = 0, device){
-  if(demo){ np = {is_playing:true, progress_ms:0, item:{name:a.tracks[pos].name, uri:a.tracks[pos].uri, duration_ms:a.tracks[pos].ms, album:{id:a.id, images:[{url:a.s}]}, artists:[{name:a.artist}]}}; npAt = Date.now(); showNow(); return; }
+  if(demo){ np = {is_playing:true, progress_ms:0, item:{name:a.tracks[pos].name, uri:a.tracks[pos].uri, duration_ms:a.tracks[pos].ms, album:{id:a.id, images:[{url:a.s}]}, artists:[{name:a.artist}]}}; npAt = Date.now(); showNow(); if(!pos) setHeard(a); return; }
   try{
     if(!device){
       const ds = (await api("/me/player/devices")).devices.filter(d => d.id && !d.is_restricted), act = ds.find(d => d.is_active);
@@ -1537,6 +1570,7 @@ async function play(a, pos = 0, device){
     }
     const q = "device_id=" + encodeURIComponent(device);
     await api("/me/player/play?" + q, {method:"PUT", body:{context_uri:a.uri, offset:{position:pos}, position_ms:0}});
+    setHeard(a);
     await api("/me/player/shuffle?state=false&" + q, {method:"PUT"}).catch(() => {});  // siempre en orden
     if($("devs").open) $("devs").close();
     setTimeout(poll, 900);
@@ -1624,7 +1658,7 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; plist = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; heard = {}; plist = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); [["d1",2],["d4",40],["d6",130],["d9",0]].forEach(([i,d]) => heard["al:" + i] = {v:new Date(Date.now() - d * 864e5).toISOString(), t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
