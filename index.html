@@ -51,13 +51,13 @@ summary::-webkit-details-marker{display:none}
 #filters{padding:14px var(--pad) 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:start}
 #filters>.lb{line-height:38px;color:var(--soft);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:3px}
-#sD,#sG,#sT{display:none}
+#sD,#sG,#sT,#sR{display:none}
 .chips button{flex:none;height:32px;padding:0 13px;border-radius:16px;background:var(--top);border:1px solid transparent;font-variant-numeric:tabular-nums}
 .chips button:hover{background:var(--hit)}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .chips small{font-size:12px;opacity:.72;margin-left:5px}
 #sort{grid-column:3;grid-row:1;padding:0 8px}
-#fG,#fT,#fS{grid-column:2/4}
+#fG,#fT,#fR,#fS{grid-column:2/4}
 /* Filtros guardados: el × va pegado al que está puesto */
 #fS .x{padding:0;width:32px;display:inline-grid;place-items:center}#fS .x svg{width:11px;height:11px}
 .chips .save{background:none;border:1px dashed var(--acc);color:var(--acc)}
@@ -67,7 +67,7 @@ summary::-webkit-details-marker{display:none}
 
 /* Muro */
 #wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 22px;padding:20px var(--pad) 40px}
-.rec{display:block;padding:0;text-align:left;min-width:0;scroll-margin-top:calc(88px + env(safe-area-inset-top));border-radius:6px}
+.rec{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;text-align:left;min-width:0;scroll-margin-top:calc(88px + env(safe-area-inset-top));border-radius:6px}
 .rec .art{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:var(--top);border-radius:4px;box-shadow:0 1px 3px #0003,0 4px 12px #0002}
 .cap{display:block;padding-top:8px;font-size:13px;line-height:1.35}
 .cap b,.cap i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}
@@ -102,6 +102,16 @@ summary::-webkit-details-marker{display:none}
 #tSug{display:flex;flex-wrap:wrap;gap:8px;width:100%}
 #tF{display:flex;gap:8px;width:100%;max-width:420px}#tI{flex:1;min-width:0;height:36px;padding:0 12px;background:var(--on);color:var(--cover);border:0;border-radius:8px}
 #tI::placeholder{color:inherit;opacity:.75}#tF button{height:36px;padding:0 14px;border:1px solid var(--on);border-radius:18px;font-size:14px}
+/* Puntaje y nota */
+#rate{margin-top:6px}#scL{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+#scS{display:flex;margin-left:-6px;min-width:0}#scS button{flex:0 1 auto;width:32px;height:34px;padding:0;display:grid;place-items:center;border-radius:8px}
+#scS svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}#scS .f svg{fill:currentColor}
+#scB{font-size:13px;min-height:32px;padding:0;text-decoration:underline;text-underline-offset:3px}
+#scP{font-size:15px;line-height:1.45;max-width:60ch;overflow-wrap:anywhere;margin:2px 0 4px}
+#scE{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;max-width:520px;margin:6px 0}
+#scI{flex:1 1 200px;min-width:0;height:66px;padding:9px 12px;font:inherit;font-size:16px;line-height:1.4;resize:none;background:var(--on);color:var(--cover);border:0;border-radius:8px}#scI::placeholder{color:inherit;opacity:.75}
+#scE button{height:36px;padding:0 14px;border:1px solid var(--on);border-radius:18px;font-size:14px}
+.cap .st{color:var(--ink);letter-spacing:.06em;font-size:12px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;align-items:center}
 .acts>*{min-height:38px;padding:0 16px;border:1px solid var(--on);border-radius:19px;display:inline-flex;align-items:center;text-decoration:none}
 .acts .play{background:var(--on);color:var(--cover);font-weight:650;gap:7px}
@@ -199,7 +209,7 @@ dialog::backdrop{background:#0007}
   #dup{padding:18px 16px 0}#uL{margin:12px -16px 0;padding:0 16px 16px}#uL .grp{padding:0 10px 10px}#uL .see{grid-template-columns:60px minmax(0,1fr);gap:10px}#uL .see img{width:60px;height:60px}
   #filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   #filters>.lb,#filters>.chips{display:none}
-  #sD,#sG,#sT{display:block}#sort{grid-column:3}
+  #sD,#sG,#sT,#sR{display:block}#sort{grid-column:3}
   #filters.tagged{grid-template-columns:repeat(2,minmax(0,1fr))}#filters.tagged #sort{grid-column:auto;grid-row:auto}
   #filters select{width:100%;min-width:0;padding:0 6px;font-size:14px;text-overflow:ellipsis}
   #filters select.set{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
@@ -229,6 +239,7 @@ dialog::backdrop{background:#0007}
   #aH .acts>*{min-height:44px;border-radius:22px}
   #gBtn{min-height:44px}#gEd :is(select,button){height:44px;border-radius:22px}#gEd select{font-size:16px;border-radius:8px}
   #tNow{margin-top:0}#tNow button,#tSug button{min-height:44px;border-radius:22px}#tI{height:44px;font-size:16px}#tF button{height:44px;border-radius:22px}
+  #scS{margin-left:-10px}#scS button{width:44px;height:44px}#scS svg{width:25px;height:25px}#scB{min-height:44px}#scE button{height:44px;border-radius:22px}
   #aL li{font-size:15px;min-height:36px}#aF a{display:inline-block;padding:8px 0}
   #aRm{min-height:44px;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 }
@@ -241,6 +252,8 @@ dialog::backdrop{background:#0007}
   #filters select,#sum select{-webkit-appearance:none;appearance:none;font-size:16px;padding:0 24px 0 12px;
     background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a8a90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center/10px 16px}
   #filters select.set{background-color:var(--acc)}
+  #filters.rated{grid-template-columns:repeat(2,minmax(0,1fr)) 66px;gap:6px}#filters.tagged.rated{grid-template-columns:repeat(3,minmax(0,1fr)) 66px}
+  #filters.rated select{padding:0 17px 0 10px;background-position:right 5px center}#filters.rated #sR.set{padding:0 6px;background-image:none;text-align:center;text-align-last:center}
   #fS{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:8px var(--pad) 0}#fS::-webkit-scrollbar{display:none}
   #fS button{height:44px;padding:0 16px;border-radius:22px}#fS .x{width:44px;padding:0}#fS :focus-visible{outline-offset:-3px}
   #sum{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:12px;padding:4px var(--pad) 0}
@@ -318,14 +331,15 @@ dialog::backdrop{background:#0007}
     </div>
   </header>
   <section id="filters" aria-label="Filtros">
-    <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select><select id="sT" class="ctl" aria-label="Etiqueta" hidden></select>
+    <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select><select id="sT" class="ctl" aria-label="Etiqueta" hidden></select><select id="sR" class="ctl" aria-label="Puntaje" hidden></select>
     <span class="lb">Década</span><div class="chips" id="fD" role="group" aria-label="Década"></div>
     <select id="sort" class="ctl" aria-label="Ordenar">
       <option value="added">Recién guardados</option><option value="artist">Artista</option>
-      <option value="new">Más nuevos</option><option value="old">Más viejos</option>
+      <option value="new">Más nuevos</option><option value="old">Más viejos</option><option value="rate">Mejor puntaje</option>
     </select>
     <span class="lb">Género</span><div class="chips" id="fG" role="group" aria-label="Género"></div>
     <span class="lb" id="lT" hidden>Etiqueta</span><div class="chips" id="fT" role="group" aria-label="Etiqueta" hidden></div>
+    <span class="lb" id="lR" hidden>Puntaje</span><div class="chips" id="fR" role="group" aria-label="Puntaje" hidden></div>
     <span class="lb" id="lS" hidden>Guardados</span><div class="chips" id="fS" role="group" aria-label="Filtros guardados" hidden></div>
     <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
   </section>
@@ -336,6 +350,9 @@ dialog::backdrop{background:#0007}
 
 <section id="album" aria-labelledby="aT" hidden>
   <div class="info"><div id="aH"><h2 id="aT"></h2><p id="aA"></p><p id="aM"></p>
+    <div id="rate"><div id="scL"><div id="scS" role="group" aria-label="Puntaje"></div><button id="scB" aria-expanded="false" aria-controls="scE"></button></div>
+      <p id="scP" hidden></p>
+      <form id="scE" hidden><textarea id="scI" maxlength="300" enterkeyhint="done" placeholder="Ej.: me lo recomendó Tuty" aria-label="Nota"></textarea><button>Guardar nota</button></form></div>
     <p id="gLine"><span id="gNow"></span><button id="gBtn" aria-expanded="false" aria-controls="gEd">Corregir género</button></p>
     <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
@@ -398,7 +415,7 @@ const store = {
   set(k,v){ mem[k] = v; try{ localStorage.setItem("alb." + k, JSON.stringify(v)); }catch{} },
   del(k){ delete mem[k]; try{ localStorage.removeItem("alb." + k); }catch{} }
 };
-let fDec = "", fGen = "", fTag = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
+let fDec = "", fGen = "", fTag = "", fRate = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
 let prefs = Object.assign({sort:"added", bare:false, ep:false, comp:false, fill:true}, store.get("prefs"));
 const clientId = () => CLIENT_ID || store.get("cid") || "";
 
@@ -495,7 +512,8 @@ async function sync(full = true){
 const isEp = a => a.type === "single" && a.n >= 4;
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const byArtist = (a,b) => norm(a.artist).replace(/^(the|los|las|la|el) /,"").localeCompare(norm(b.artist).replace(/^(the|los|las|la|el) /,"")) || a.date.localeCompare(b.date);
-const sorts = {added:(a,b) => b.added.localeCompare(a.added), artist:byArtist, new:(a,b) => b.date.localeCompare(a.date), old:(a,b) => a.date.localeCompare(b.date)};
+const sorts = {added:(a,b) => b.added.localeCompare(a.added), artist:byArtist, new:(a,b) => b.date.localeCompare(a.date), old:(a,b) => a.date.localeCompare(b.date),
+  rate:(a,b) => b.stars - a.stars || b.added.localeCompare(a.added)};
 
 function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 
@@ -546,7 +564,7 @@ function setGenre(a, scope, v){   // scope: "al" solo este álbum, "ar" todo el 
   $("gEd").hidden = true; render(); if(isOpen){ showGenre(); $("gBtn").focus({preventScroll:true}); }
   toast((scope === "al" ? "“" + a.name + "”" : a.artist) + ": " + a.gr + ".");
 }
-function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); readTags(); }
+function tag(){ for(const a of albums) a.gr = editOf(a) || autoOf(a); readTags(); readRates(); }
 
 /* ---------- etiquetas ----------
    {"al:idÁlbum|clave": {v:nombre ("" = quitada), t:cuándo, s:1 si ya está en la planilla}}. Una entrada por álbum y etiqueta: así dos equipos
@@ -595,14 +613,50 @@ function addTyped(e){
   $("tI").value = ""; $("tI").focus({preventScroll:true});
 }
 
+/* ---------- puntaje y nota ----------
+   {"al:idÁlbum|puntaje": {v:"1" a "5" ("" = sin puntaje), t:cuándo, s:1 si ya está en la planilla}, "al:idÁlbum|nota": {v:texto, ...}}.
+   Van por separado: así un equipo puede puntuar y otro escribir la nota sin pisarse. */
+let rates = store.get("rates") || {}, noteWas = "";
+const rateNames = {5:"5★", 4:"4★ o más"}, starText = n => n + (n === 1 ? " estrella" : " estrellas");
+function readRates(){
+  const v = (a,k) => { const e = rates["al:" + a.id + "|" + k]; return e ? e.v : ""; };
+  for(const a of albums){ const n = v(a,"puntaje"); a.stars = /^[1-5]$/.test(n) ? +n : 0; a.note = v(a,"nota"); }   // la planilla se puede tocar a mano: otro valor no cuenta
+}
+function putRate(a, k, v){
+  k = "al:" + a.id + "|" + k; rates[k] = {v, t:Math.max(Date.now(), rates[k] ? rates[k].t + 1 : 0)};
+  if(!demo){ store.set("rates", rates); cloudSoon(); }
+}
+function setStars(a, n){
+  const v = a.stars === n ? 0 : n, y = $("rate").getBoundingClientRect().top;
+  putRate(a, "puntaje", v ? String(v) : ""); render();
+  if(isOpen) scrollBy(0, $("rate").getBoundingClientRect().top - y);   // si el muro va por puntaje, el disco cambia de lugar: la pantalla lo sigue
+  else toast("“" + a.name + "” quedó " + (v ? "con " + starText(v) : "sin puntaje") + " y ya no entra en este filtro.");
+}
+function showRate(){
+  const a = current, ed = !$("scE").hidden;
+  [...$("scS").children].forEach((b,i) => { b.classList.toggle("f", i < a.stars); b.setAttribute("aria-pressed", i + 1 === a.stars); b.title = i + 1 === a.stars ? "Quitar puntaje" : starText(i + 1); });
+  $("scP").textContent = a.note; $("scP").hidden = ed || !a.note;
+  $("scB").textContent = ed ? "Cancelar" : a.note ? "Editar nota" : "Agregar nota"; $("scB").setAttribute("aria-expanded", ed);
+}
+function keepNote(){   // también al cerrar el álbum o salir de la app, para no perder lo escrito
+  if($("scE").hidden || !current) return;
+  const v = $("scI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v === noteWas) return;
+  putRate(current, "nota", v); noteWas = v; readRates(); current.note = v;
+}
+function editNote(save){
+  const open = $("scE").hidden; if(!open && save) keepNote();
+  $("scE").hidden = !open; if(open) $("scI").value = noteWas = current.note;
+  showRate(); (open ? $("scI") : $("scB")).focus({preventScroll:!open});
+}
+
 /* ---------- filtros guardados ----------
    {"década|género|clave de etiqueta": {v:JSON con d, g y t ("" = borrado), t:cuándo, s:1 si ya está en la planilla}}. La misma combinación guardada
    en dos equipos es una sola. El nombre se arma con los filtros, así no hay que escribir nada. */
 let filt = store.get("filt") || {};
-const filtKey = f => [f.d, f.g, tagKey(f.t)].join("|"), filtNow = () => ({d:fDec, g:fGen, t:fTag});
-const filtName = f => [f.d && decadeName(f.d), f.g, f.t && (tagNames.get(tagKey(f.t)) || f.t)].filter(Boolean).join(" + ");
+const filtKey = f => [f.d, f.g, tagKey(f.t), ...(f.r ? [f.r] : [])].join("|"), filtNow = () => ({d:fDec, g:fGen, t:fTag, ...(fRate && {r:fRate})});   // sin puntaje queda igual que los guardados de antes
+const filtName = f => [f.d && decadeName(f.d), f.g, f.t && (tagNames.get(tagKey(f.t)) || f.t), f.r && rateNames[f.r]].filter(Boolean).join(" + ");
 function readFilt(v){   // la planilla se puede tocar a mano: lo que no se entiende no se muestra
-  try{ const o = JSON.parse(v), f = {d:String(o.d || ""), g:String(o.g || ""), t:String(o.t || "")}; return (!f.d || /^\d{3}0$/.test(f.d)) && filtName(f) ? f : null; }catch{ return null; }
+  try{ const o = JSON.parse(v), f = {d:String(o.d || ""), g:String(o.g || ""), t:String(o.t || ""), ...(rateNames[o.r] && {r:String(o.r)})}; return (!f.d || /^\d{3}0$/.test(f.d)) && filtName(f) ? f : null; }catch{ return null; }
 }
 const savedFilt = () => { const m = new Map(); for(const e of Object.values(filt)){ const f = e.v && readFilt(e.v); if(f) m.set(filtKey(f), f); } return [...m.values()].sort((a,b) => byName(filtName(a), filtName(b))); };
 function setFilt(f, on){
@@ -616,12 +670,12 @@ function setFilt(f, on){
 let filtSeen = "";
 function showFilt(base){
   const list = savedFilt(), cur = filtKey(filtNow()), box = $("fS"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, left = box.scrollLeft, out = [];
-  if([fDec, fGen, fTag].filter(Boolean).length > 1 && !list.some(f => filtKey(f) === cur)){
+  if([fDec, fGen, fTag, fRate].filter(Boolean).length > 1 && !list.some(f => filtKey(f) === cur)){
     const f = filtNow(), b = el("button", "save", "Guardar " + filtName(f)); b.onclick = () => setFilt(f, true); out.push(b); }
   for(const f of list){
     const k = filtKey(f), on = k === cur, t = tagKey(f.t), b = el("button", null, filtName(f)); b.dataset.k = k; b.setAttribute("aria-pressed", on);
-    b.append(el("small", null, base.filter(a => (!f.d || decade(a) === f.d) && (!f.g || a.gr === f.g) && (!t || a.tags.some(x => tagKey(x) === t))).length));
-    b.onclick = () => { if(on) fDec = fGen = fTag = ""; else{ $("q").value = ""; fDec = f.d; fGen = f.g; fTag = t ? tagNames.get(t) || f.t : ""; } render(); };
+    b.append(el("small", null, base.filter(a => (!f.d || decade(a) === f.d) && (!f.g || a.gr === f.g) && (!t || a.tags.some(x => tagKey(x) === t)) && (!f.r || a.stars >= +f.r)).length));
+    b.onclick = () => { if(on) fDec = fGen = fTag = fRate = ""; else{ $("q").value = ""; fDec = f.d; fGen = f.g; fTag = t ? tagNames.get(t) || f.t : ""; fRate = f.r || ""; } render(); };
     out.push(b);
     if(on){ const x = el("button", "x"); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
       x.title = "Borrar de los guardados"; x.setAttribute("aria-label", "Borrar de los guardados: " + filtName(f)); x.onclick = () => setFilt(f, false); out.push(x); }
@@ -715,6 +769,7 @@ async function cloudSync(){
   try{
     const fresh = (o, f) => Object.entries(o).filter(([,e]) => !e.s).map(([k,e]) => { const [id, campo] = f(k); return {id, campo, valor:e.v, nombre:nameOf(id), t:e.t}; });
     const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; }),
+      ...fresh(rates, k => k.split("|")),   // campos "puntaje" y "nota"
       ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; }),
       ...fresh(apart, k => ["duplicados", DUP + k]).map(c => ({...c, nombre:c.campo.slice(DUP.length).split("|").map(i => nameOf("al:" + i)).filter(Boolean).join(" / ")}))];
     let j;   // sin encabezados propios: así el navegador no hace una consulta previa, que Apps Script no contesta
@@ -728,15 +783,16 @@ async function cloudSync(){
       else if(f.id === "filtros" && f.campo.startsWith(FILT)) take(filt, f.campo.slice(FILT.length), f);
       else if(f.id === "duplicados" && f.campo.startsWith(DUP)) take(apart, f.campo.slice(DUP.length), f);
       else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
+      else if(/^(puntaje|nota)$/.test(f.campo) && f.id.startsWith("al:")) take(rates, f.id + "|" + f.campo, f);
     }
-    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); cloud.t = Date.now(); store.set("cloud", cloud);
+    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); store.set("rates", rates); cloud.t = Date.now(); store.set("cloud", cloud);
     if(changed && !$("app").hidden) render();
   }catch(e){ cloudErr = e.message; }
   cloudBusy = false; showCloud(); return !cloudErr;
 }
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
-  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las etiquetas, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, las etiquetas, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
     cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
 }
 async function cloudConnect(e){
@@ -744,7 +800,7 @@ async function cloudConnect(e){
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart)]) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -909,6 +965,8 @@ function dupRow(a, remove){
   i.alt = ""; i.loading = "lazy"; if(a.s) i.src = a.s;
   tx.append(el("b",null,a.name), el("small",null,a.artist), el("small",null,meta(a) + (a.type === "compilation" ? ", compilado" : a.type === "single" ? ", EP" : "")));
   if(remove && a.tags && a.tags.length) tx.append(el("small",null,"Etiquetas: " + a.tags.join(", ")));
+  if(remove && a.stars) tx.append(el("small",null,"Puntaje: " + starText(a.stars)));
+  if(remove && a.note) tx.append(el("small",null,"Nota: " + a.note));
   see.setAttribute("aria-label", "Ver " + a.name + ", " + meta(a)); see.dataset.k = "ver" + a.id; see.append(i, tx); see.onclick = () => { $("dup").close(); openAlbum(albums.find(x => x.id === a.id) || a); };
   row.append(see);
   if(remove){ const b = el("button","ctl","Quitar"); b.dataset.k = "quitar" + a.id; b.setAttribute("aria-label", "Quitar " + a.name + ", " + meta(a)); b.onclick = () => askRemove(a); row.append(b); }
@@ -934,11 +992,11 @@ function chips(box, pick, list, name, sel, order, set){
   const n = Object.create(null); for(const a of list) for(const k of [].concat(name(a))) if(k) n[k] = (n[k] || 0) + 1;
   if(sel && !n[sel]) n[sel] = 0;
   const keys = Object.keys(n).sort((a,b) => order(a,b,n));
-  pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? pick.getAttribute("aria-label") : (pick.id === "sD" ? decadeName(k) : k) + " (" + n[k] + ")"); o.value = k; return o; }));
+  pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? (pick.id === "sR" ? "★" : pick.getAttribute("aria-label")) : pick.id === "sR" ? (k === "5" ? "5★" : "4★+") : (pick.id === "sD" ? decadeName(k) : k) + " (" + n[k] + ")"); o.value = k; return o; }));
   pick.value = sel; pick.classList.toggle("set", !!sel); pick.onchange = () => { set(pick.value); render(); };
   const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   box.replaceChildren(...["", ...keys].map(k => {
-    const b = el("button", null, !k ? (box.id === "fG" ? "Todos" : "Todas") : box.id === "fD" ? decadeName(k) : k); b.dataset.k = k;
+    const b = el("button", null, !k ? (box.id === "fG" || box.id === "fR" ? "Todos" : "Todas") : box.id === "fD" ? decadeName(k) : box.id === "fR" ? (k === "5" ? "5 estrellas" : "4 estrellas o más") : k); b.dataset.k = k;
     if(k) b.append(el("small", null, n[k])); b.setAttribute("aria-pressed", k === sel);
     b.onclick = () => { set(k === sel ? "" : k); render(); }; return b; }));
   if(had !== null){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
@@ -947,11 +1005,13 @@ function render(){
   tag();
   const words = norm($("q").value).split(/\s+/).filter(Boolean), base = inUse();
   const found = base.filter(a => { const h = norm(a.name + " " + a.artist + " " + a.date.slice(0,4)); return words.every(w => h.includes(w)); });
-  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, inT = a => !fTag || a.tags.includes(fTag), some = words.length || fDec || fGen || fTag;
-  shown = found.filter(a => inD(a) && inG(a) && inT(a)).sort(sorts[prefs.sort] || sorts.added);
-  chips($("fD"), $("sD"), found.filter(a => inG(a) && inT(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
-  chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
-  chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a)), a => a.tags, fTag, byName, k => fTag = k);
+  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, inT = a => !fTag || a.tags.includes(fTag), inR = a => a.stars >= +fRate, some = words.length || fDec || fGen || fTag || fRate;
+  shown = found.filter(a => inD(a) && inG(a) && inT(a) && inR(a)).sort(sorts[prefs.sort] || sorts.added);
+  chips($("fD"), $("sD"), found.filter(a => inG(a) && inT(a) && inR(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
+  chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a) && inR(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
+  chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a) && inR(a)), a => a.tags, fTag, byName, k => fTag = k);
+  chips($("fR"), $("sR"), found.filter(a => inD(a) && inG(a) && inT(a)), a => ["5","4"].filter(k => a.stars >= +k), fRate, (a,b) => b - a, k => fRate = k);
+  const rated = !!fRate || base.some(a => a.stars > 3); $("lR").hidden = $("fR").hidden = $("sR").hidden = !rated; $("filters").classList.toggle("rated", rated);
   const tagged = !!fTag || base.some(a => a.tags.length); $("lT").hidden = $("fT").hidden = $("sT").hidden = !tagged; $("filters").classList.toggle("tagged", tagged);
   showFilt(base); $("filters").hidden = !base.length; $("clr").hidden = !some; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
@@ -960,15 +1020,15 @@ function render(){
   document.body.classList.toggle("bare", prefs.bare);
   const f = document.createDocumentFragment();
   for(const a of shown){
-    const b = el("button","rec"); b.dataset.id = a.id; b.setAttribute("aria-label", a.name + ", " + a.artist);
+    const b = el("button","rec"); b.dataset.id = a.id; b.setAttribute("aria-label", a.name + ", " + a.artist + (a.stars ? ", " + starText(a.stars) : ""));
     const i = el("img","art"); i.loading = "lazy"; i.decoding = "async"; i.alt = ""; if(a.s) i.src = a.s;
-    const c = el("span","cap"); c.append(el("b",null,a.name), el("i",null,a.artist));
+    const c = el("span","cap"); c.append(el("b",null,a.name), el("i",null,a.artist)); if(a.stars) c.append(el("i","st","★".repeat(a.stars)));
     b.append(i,c); f.append(b);
   }
   const foc = isOpen && $("album").contains(document.activeElement) ? document.activeElement : null;   // mover el panel quita el foco
   if(isOpen) document.body.append($("album"));   // si no, se perdería al rehacer el muro
   $("wall").replaceChildren(f);
-  if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); showTags(); if(foc && foc.isConnected) foc.focus({preventScroll:true}); } else closeAlbum(); }
+  if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); showTags(); showRate(); if(foc && foc.isConnected) foc.focus({preventScroll:true}); } else closeAlbum(); }
   mark(); if($("dup").open) showDup();
   const em = $("empty"); em.hidden = shown.length > 0 || syncing;
   if(!em.hidden){
@@ -978,7 +1038,7 @@ function render(){
     const q = $("q").value.trim(); if(q){ const s = el("button","ctl solid","Buscar “" + q + "” en Spotify"); s.onclick = () => openAdd(q); em.append(s); }
   }
 }
-const clearFilters = () => { $("q").value = fDec = fGen = fTag = ""; };
+const clearFilters = () => { $("q").value = fDec = fGen = fTag = fRate = ""; };
 
 /* ---------- pantalla: Mac, iPad o iPhone ---------- */
 const PHONE = matchMedia("(max-width:640px)"), TOUCH = matchMedia("(any-pointer:coarse)");
@@ -1165,13 +1225,13 @@ async function fill(){
   filling = false;
 }
 async function openAlbum(a, random){
-  current = a; fromRandom = !!random;
+  keepNote(); current = a; fromRandom = !!random;
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
   $("aM").textContent = meta(a); $("aI").src = a.l || a.s; spotifyLink("aLink", "aWeb", a); $("aLink").hidden = demo; $("aAgain").hidden = !random;
-  $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = true;
+  $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = $("scE").hidden = true;
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
-  showGenre(); showTags(); place(); $("aPlay").focus({preventScroll:true});
+  showGenre(); showTags(); showRate(); place(); $("aPlay").focus({preventScroll:true});
   (TOUCH.matches && innerHeight < 500 ? $("album") : recOf(a)).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
   tint(a.s).then(c => { if(current.id === a.id) paint(c); });
   showTracks(a);
@@ -1217,7 +1277,7 @@ function showGenre(){
 }
 const closeAlbum = () => { if(!isOpen) return; hideAlbum(); if(history.state && history.state.album) history.back(); };
 function hideAlbum(){
-  const back = $("album").contains(document.activeElement); isOpen = false; trackRun++; $("album").hidden = true; document.body.append($("album"));
+  const back = $("album").contains(document.activeElement); keepNote(); $("scE").hidden = true; isOpen = false; trackRun++; $("album").hidden = true; document.body.append($("album"));
   recs().forEach(b => b.setAttribute("aria-expanded", false));
   const r = back && current && recOf(current); if(r) r.focus({preventScroll:true});
 }
@@ -1371,7 +1431,7 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
@@ -1388,6 +1448,10 @@ addEventListener("online", cloudSync);
 $("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(!$("gEd").hidden) $("gSel").focus({preventScroll:true}); };
 $("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
 $("tF").onsubmit = addTyped; $("tEd").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editTags(); $("tBtn").focus({preventScroll:true}); } };
+for(let n = 1; n <= 5; n++){ const b = el("button"); b.type = "button"; b.setAttribute("aria-label", starText(n)); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800 14.850 8.600 21.200 9.500 16.600 14 17.700 20.300 12 17.300 6.300 20.300 7.400 14 2.800 9.500 9.150 8.600z"/></svg>'; b.onclick = () => setStars(current, n); $("scS").append(b); }
+$("scB").onclick = () => editNote(false); $("scE").onsubmit = e => { e.preventDefault(); editNote(true); };
+$("scE").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editNote(false); } else if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); editNote(true); } };
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") keepNote(); }); addEventListener("pagehide", keepNote);
 $("more").ontoggle = () => { if($("more").open) showDup(); };
 $("uOpen").onclick = () => { $("more").open = false; $("dup").showModal(); $("uL").scrollTop = 0; showDup(); $("uT").focus(); }; $("uX").onclick = () => $("dup").close();
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
