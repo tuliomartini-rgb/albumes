@@ -479,7 +479,7 @@ async function api(path, opt = {}, tries = 0){
   if(r.status === 401 && !opt.force) return api(path, {...opt, force:true}, tries);
   if(r.status === 429){
     const after = Number(r.headers.get("Retry-After")), s = after || 5 * (tries + 1), quota = /QUOTA_EXCEEDED/.test(await r.text().catch(() => ""));
-    if(quota) throw Object.assign(new Error("Se alcanzó el límite de pedidos de Spotify. Probar de nuevo " + (!after ? "más tarde." : "en " + (after < 5400 ? Math.ceil(after/60) + " minutos." : Math.round(after/3600) + " horas."))), {quota:true});
+    if(quota) throw Object.assign(new Error("Se alcanzó el límite de pedidos de Spotify. Probar de nuevo " + (!after ? "más tarde." : "en " + (after < 5400 ? Math.ceil(after/60) + " minutos." : Math.round(after/3600) + " horas."))), {quota:true, after});
     if(tries < 3 && s <= 30){ await wait(s * 1000); return api(path, opt, tries + 1); }
     throw new Error("Spotify limitó los pedidos por un rato. Probar de nuevo más tarde.");
   }
@@ -1009,7 +1009,7 @@ function showDup(){
    En la planilla y en este equipo, plist = {"id|campo": {v, t:cuándo, s:1 si ya está en la planilla}}, con tres campos:
    "listas|lista:clave de etiqueta" = {id de la playlist, on:1 si se actualiza}; "al:idÁlbum|cancion" = {u:canción, n:nombre, f:kworb, deezer o mano};
    "al:idÁlbum|puesta:clave de etiqueta" = la canción que la app sumó. Solo se quita lo que la app sumó: lo agregado a mano en Spotify no se toca. */
-let plist = store.get("plist") || {}, plBusy = false, plGoing = "", plSay = "", plErr = "", plTold = "", plWait = 0;
+let plist = store.get("plist") || {}, plBusy = false, plGoing = "", plSay = "", plErr = "", plTold = "", plWait = store.get("plWait") || 0, plT;
 const plMiss = new Set(), kwMem = new Map(), TRACK = /^spotify:track:[A-Za-z0-9]{22}$/;
 const canPl = () => { const s = ((store.get("tok") || {}).s || "").split(" "); return s.includes("playlist-modify-private") && s.includes("playlist-read-private"); };
 const plGet = k => plist[k] ? plist[k].v : "", plPut = (k,v) => { plist[k] = {v, t:Math.max(Date.now(), plist[k] ? plist[k].t + 1 : 0)}; store.set("plist", plist); };
@@ -1035,13 +1035,25 @@ async function ask(q){
 const VARIANT = /\b(live|en vivo|ao vivo|en directo|unplugged|remix|rework|acoustic|acustic[oa]|demo|edit|instrumental|sessions?|sesion(es)?|cover|karaoke|sinfonic[oa]|a ?capella|reprise|dub|gira|tour|take|outtake|rehearsal|bbc|(?<!\b(lp|original|album|mono|stereo|\d{4}) )mix)\b/;
 const songBase = s => { const b = s.replace(/\s+[-–]\s.*$/,"") || s; return plain(b.replace(/(\S)\s*[([].*$/,"$1")) || norm(s); };
 const songRest = s => { const b = s.search(/\s+[-–]\s|(?<=\S)\s*[([]/); return b < 0 ? "" : plain(s.slice(b)); };
-function topSong(ts, rows, live){
+function topSong(ts, rows, live, sameAlbum){   // sameAlbum: las filas ya son de ese disco (Deezer), así que alcanza con el nombre
   const full = s => plain(s) || norm(s), bases = ts.map(t => songBase(t.name)); let best = null, top = 0;
   ts.forEach((t,i) => {
-    const own = VARIANT.test(songRest(t.name)), one = bases.indexOf(bases[i]) === bases.lastIndexOf(bases[i]);
-    for(const [id, name, n] of rows) if(n > top && ((id && t.uri === "spotify:track:" + id) || (full(name) === full(t.name) && (own || !live)) || (!own && !live && one && songBase(name) === bases[i] && !VARIANT.test(songRest(name))))){ top = n; best = t; }
+    const own = VARIANT.test(songRest(t.name)), one = bases.indexOf(bases[i]) === bases.lastIndexOf(bases[i]), exact = rows.filter(r => r[0] && t.uri === "spotify:track:" + r[0]);
+    const named = ([,name]) => (full(name) === full(t.name) && (own || !live || sameAlbum)) || (one && songBase(name) === bases[i] && (sameAlbum || (!own && !live && !VARIANT.test(songRest(name)))));
+    for(const x of (own || live) && exact.length ? exact : rows.filter(x => exact.includes(x) || named(x))) if(x[2] > top){ top = x[2]; best = t; }
   });
   return best;
+}
+/* Los temas de los discos etiquetados se leen por página de la biblioteca: un pedido trae los de 50 discos. */
+async function readTracks(list){
+  const need = a => !trackMem.has(a.id), pages = [...new Set(list.filter(need).map(a => Math.floor(albums.indexOf(a) / 50)))].filter(n => n >= 0);
+  for(const n of pages){
+    if(!list.some(need)) break;
+    const p = await api("/me/albums?limit=50&offset=" + n * 50);
+    for(const {album:x} of (p.items || []).filter(i => i && i.album)){ const t = x.tracks; if(t && t.items && t.items.length && !t.next) trackMem.set(x.id, t.items.filter(Boolean).map(slimTrack)); }
+    saveTracks(); await wait(1000);
+  }
+  for(const a of list.filter(need).slice(0, 5)){ await ownTracks(a); saveTracks(); await wait(1000); }   // cajas de más de 50 temas o discos que cambiaron de página
 }
 async function ownTracks(a){
   let ts = trackMem.get(a.id);
@@ -1052,7 +1064,7 @@ async function ownTracks(a){
   return ts.filter(t => TRACK.test(t.uri));
 }
 async function findSong(a){
-  const ts = await ownTracks(a), ar = (a.ids || [])[0], live = LIVE.test(plain(a.name)) || /unplugged/i.test(a.name), pick = (rows, f) => { const t = topSong(ts, rows, live); return t && {u:t.uri, n:t.name, f}; };
+  const ts = await ownTracks(a), ar = (a.ids || [])[0], live = [a.name, ...(a.tags || [])].some(x => LIVE.test(plain(x)) || /unplugged|\bvivo\b/i.test(x)), pick = (rows, f) => { const t = topSong(ts, rows, live, f === "deezer"); return t && {u:t.uri, n:t.name, f}; };
   if(!ts.length) return null;
   if(ar && !kwMem.has(ar)) kwMem.set(ar, (await ask({artista:ar})).canciones || []);
   const s = ar && pick(kwMem.get(ar), "kworb"); if(s) return s;
@@ -1076,29 +1088,34 @@ async function plWrite(l){
   return {add:put, del:del.filter(([i]) => !want.has(i)).length};
 }
 async function plSync(){
-  if(demo || !cloud || plBusy || Date.now() < plWait || !store.get("tok") || !canPl()) return;
-  const lists = activeLists(); if(!lists.some(l => { const d = plDiff(l); return d.add.length || d.del.length || lacks(l).length; })) return showPl();
+  if(demo || !cloud || plBusy || !store.get("tok") || !canPl()) return;
+  const lists = activeLists(), held = Date.now() < plWait, byId = i => albums.find(a => a.id === i), todo = () => [...new Set(lists.flatMap(lacks))].filter(i => !held || trackMem.has(i));   // en espera sigue solo con lo que no usa Spotify
+  if(!todo().length && (held || !lists.some(l => { const d = plDiff(l); return d.add.length || d.del.length; }))){ plLater(); return showPl(); }
   plBusy = true; plErr = ""; let bad = null, wrote = false; const said = [];
   try{
-    const ids = [...new Set(lists.flatMap(lacks))];
+    if(!held){ plSay = "Leyendo las canciones de tus discos."; showPl(); try{ await readTracks(todo().map(byId)); }catch(e){ bad = e; } }
+    const ids = todo().filter(i => trackMem.has(i));
     for(const [n,i] of ids.entries()){
-      const a = albums.find(a => a.id === i); if(!a) continue;
+      const a = byId(i); if(!a) continue;
       plSay = "Buscando canciones: " + (n + 1) + " de " + ids.length + "."; showPl();
-      try{ const s = await findSong(a); if(!s) plMiss.add(i); else if(!readSong(i)){ plPut("al:" + i + "|cancion", JSON.stringify(s)); wrote = true; } }catch(e){ bad = e; break; }
-      if(ids.length > 3) await wait(1000);   // de a poco, para cuidar el límite de pedidos de Spotify
+      try{ const s = await findSong(a); if(!s) plMiss.add(i); else if(!readSong(i)){ plPut("al:" + i + "|cancion", JSON.stringify(s)); wrote = true; } }catch(e){ bad = bad || e; break; }
     }
     plSay = "Actualizando en Spotify…"; showPl();
-    if(!(bad && (bad.expired || bad.quota))) for(const l of lists){ const r = await plWrite(l), name = tagNames.get(l.key) || l.key; if(r.add.length || r.del) wrote = true;
+    if(!held && !(bad && (bad.expired || bad.quota))) for(const l of lists){ const r = await plWrite(l), name = tagNames.get(l.key) || l.key; if(r.add.length || r.del) wrote = true;
       if(r.add.length) said.push((r.add.length === 1 ? "“" + readSong(r.add[0]).n + "” se sumó" : r.add.length + " canciones se sumaron") + " a la playlist “" + name + "”."); else if(r.del) said.push("La playlist “" + name + "” quedó actualizada."); }
   }catch(e){ bad = bad || e; }
   plBusy = false; plSay = "";
   if(wrote) cloudSoon();
-  if(bad) plFail(bad); else{ plTold = ""; if(said.length) toast(said.join(" ")); }
+  if(!held && !bad){ plWait = 0; store.del("plWait"); }
+  if(bad) plFail(bad); else if(held) plLater(); else{ plTold = ""; if(said.length) toast(said.join(" ")); }
   showPl(); if(isOpen) showSong();
 }
+/* Con el límite de Spotify alcanzado espera al menos una hora, también si se cierra la app, y retoma sola donde quedó. */
+const plHeld = () => Date.now() < plWait ? "Spotify pidió una pausa. La app prueba de nuevo sola después del " + new Date(plWait).toLocaleString("es-AR", {day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit", hour12:false}) + ", cuando esté abierta. Lo hecho hasta ahora queda guardado." : "";
+function plLater(){ clearTimeout(plT); const ms = plWait - Date.now(); if(ms > 0) plT = setTimeout(plSync, Math.min(ms + 1000, 2e9)); }
 function plFail(e){
   if(e.expired) return fail(e);
-  if(e.quota) plWait = Date.now() + 15 * 60000;
+  if(e.quota){ plWait = Date.now() + Math.max(3600, e.after || 0) * 1000; store.set("plWait", plWait); plLater(); return toast(plHeld()); }
   if(e.status === 403 && /scope/i.test(e.message)){ const t = store.get("tok"); if(t){ t.s = t.s.replace(/playlist-\S+/g,"").trim(); store.set("tok", t); } e = new Error("Falta el permiso de Spotify para las playlists."); }
   plErr = e.status === 404 ? "Spotify no encuentra la playlist. Tocar “Pausar” y después “Reanudar” para crearla de nuevo." : e.message;
   if(plErr !== plTold){ plTold = plErr; if(!$("pl").open) toast("Playlists: " + plErr); }
@@ -1106,6 +1123,10 @@ function plFail(e){
 async function plOn(key){
   if(plGoing) return; if(demo) return toast("En la demo no se crean playlists.");
   if(!cloud) return; if(!canPl()) return login({pl:key});
+  if(Date.now() < plWait){   // en la espera no se pide nada: reanudar queda anotado y crear tiene que esperar
+    const l = readList(key); if(!l) return toast(plHeld());
+    plPut("listas|" + LIST + key, JSON.stringify({id:l.id, on:1})); cloudSoon(); showPl(); return isOpen ? showSong() : undefined;
+  }
   plGoing = key; plErr = ""; showPl();
   try{
     await ask({version:1});   // antes de crear nada, que la planilla tenga el código nuevo
@@ -1123,11 +1144,11 @@ function showPl(){
   const keys = [...new Set([...albums.flatMap(a => a.tags || []).map(tagKey), ...activeLists().map(l => l.key)])].sort((a,b) => byName(tagNames.get(a) || a, tagNames.get(b) || b)), box = $("plW"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   const ready = demo || (cloud && canPl()); $("plP").hidden = demo || !cloud || canPl();
   $("plM").textContent = demo ? "En la demo no se crean playlists." : !cloud ? "Primero hay que conectar la planilla, en Más > Sincronizar equipos." : !canPl() ? "Spotify pide un permiso nuevo para crear playlists. Se da una sola vez en cada equipo."
-    : plErr || plSay || (keys.length ? "" : "Todavía no hay etiquetas. Se agregan al abrir un disco.");
+    : plSay || plHeld() || plErr || (keys.length ? "" : "Todavía no hay etiquetas. Se agregan al abrir un disco.");
   box.replaceChildren(...keys.map(key => {
     const l = readList(key), on = !!l && l.on === 1, ids = taggedIds(key), name = tagNames.get(key) || key, row = el("div","hit"), tx = el("div","tx"), b = el("button", "ctl" + (l ? "" : " solid"), plGoing === key ? "Un momento…" : on ? "Pausar" : l ? "Reanudar" : "Crear playlist");
-    const inside = putIn(key).size;
-    tx.append(el("b",null,name), el("small",null, ids.size + (ids.size === 1 ? " disco" : " discos") + (l ? ", " + inside + (inside === 1 ? " canción" : " canciones") + " en la playlist" + (on ? "" : ", en pausa") : "")));
+    const inside = putIn(key).size, chosen = [...ids].filter(i => readSong(i)).length;
+    tx.append(el("b",null,name), el("small",null, ids.size + (ids.size === 1 ? " disco" : " discos") + (l ? ", " + inside + (inside === 1 ? " canción" : " canciones") + " en la playlist" + (on ? chosen > inside ? ", " + chosen + " elegidas" : "" : ", en pausa") : "")));
     if(on) for(const i of ids) if(!readSong(i) && plMiss.has(i)){ const a = albums.find(a => a.id === i); if(!a) continue; const m = el("button","miss","Elegir la canción de " + a.name); m.onclick = () => { $("pl").close(); openAlbum(a); editSong(); }; tx.append(m); }
     if(l){ const w = el("a",null,"Abrir en Spotify"); w.href = "https://open.spotify.com/playlist/" + l.id; w.target = "_blank"; w.rel = "noopener"; tx.append(w); }
     b.dataset.k = key; b.disabled = !ready || !!plGoing; b.setAttribute("aria-label", b.textContent + ": " + name); b.onclick = () => on ? plOff(key) : plOn(key);
@@ -1137,7 +1158,7 @@ function showPl(){
 /* En el álbum abierto: qué canción va a la playlist, y cambiarla. */
 function showSong(){
   const a = current, on = !demo && activeLists().some(l => a.tags.some(t => tagKey(t) === l.key)), s = on && readSong(a.id); $("plL").hidden = !on; if(!on){ $("plE").hidden = true; return; }
-  $("plN").textContent = "Canción para la playlist: " + (s ? s.n : plMiss.has(a.id) ? "sin elegir" : !canPl() ? "falta el permiso de Spotify" : plErr ? "todavía no se pudo buscar" : "buscando…");
+  $("plN").textContent = "Canción para la playlist: " + (s ? s.n : plMiss.has(a.id) ? "sin elegir" : !canPl() ? "falta el permiso de Spotify" : plErr || plHeld() ? "todavía no se pudo buscar" : "buscando…");
   $("plB").textContent = !$("plE").hidden ? "Cancelar" : !canPl() ? "Dar permiso" : s ? "Cambiar" : "Elegir"; $("plB").setAttribute("aria-expanded", !$("plE").hidden);
 }
 async function editSong(){
@@ -1268,12 +1289,12 @@ function paint(all){   // fondo: color principal de la tapa; artista: el primer 
 }
 const mmss = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000)%60).padStart(2,"0");
 const meta = (a, n) => [a.date.slice(0,4), a.n + (a.n === 1 ? " tema" : " temas"), n].filter(Boolean).join(", ");
-/* Temas que llegan junto con la biblioteca de Spotify, sin pedidos extra. Son el respaldo si MusicBrainz tarda o no tiene el disco. */
+/* Temas que llegan junto con la biblioteca de Spotify, sin pedidos extra. Son el respaldo si MusicBrainz tarda o no tiene el disco, y de ahí sale la canción para las playlists. */
 const slimTrack = t => ({name:t.name, ms:t.duration_ms, uri:t.uri});
 const trackMem = new Map(Object.entries(store.get("trk") || {}).map(([id,l]) => [id, l.map(([name,ms,u]) => ({name, ms, uri:u.includes(":") ? u : "spotify:track:" + u}))]));
 function saveTracks(done){
   const own = new Set(albums.map(a => a.id)), o = {};
-  for(const [id,l] of trackMem) if(own.has(id) && !(info[id] && info[id].t)) o[id] = l.map(t => [t.name, t.ms, t.uri.replace(/^spotify:track:/,"")]);
+  for(const [id,l] of trackMem) if(own.has(id)) o[id] = l.map(t => [t.name, t.ms, t.uri.replace(/^spotify:track:/,"")]);
   if(done || Object.keys(o).length) store.set("trk", o);   // con la lectura completa se guarda aunque venga vacío, para no repetirla en cada apertura
 }
 
