@@ -57,7 +57,10 @@ summary::-webkit-details-marker{display:none}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .chips small{font-size:12px;opacity:.72;margin-left:5px}
 #sort{grid-column:3;grid-row:1;padding:0 8px}
-#fG,#fT{grid-column:2/4}
+#fG,#fT,#fS{grid-column:2/4}
+/* Filtros guardados: el × va pegado al que está puesto */
+#fS .x{padding:0;width:32px;display:inline-grid;place-items:center}#fS .x svg{width:11px;height:11px}
+.chips .save{background:none;border:1px dashed var(--acc);color:var(--acc)}
 #gen{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--soft);font-size:13px}
 #gen .ctl{height:32px;color:var(--ink)}
 #sum{display:none}
@@ -230,6 +233,8 @@ dialog::backdrop{background:#0007}
   #filters select,#sum select{-webkit-appearance:none;appearance:none;font-size:16px;padding:0 24px 0 12px;
     background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a8a90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center/10px 16px}
   #filters select.set{background-color:var(--acc)}
+  #fS{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:8px var(--pad) 0}#fS::-webkit-scrollbar{display:none}
+  #fS button{height:44px;padding:0 16px;border-radius:22px}#fS .x{width:44px;padding:0}#fS :focus-visible{outline-offset:-3px}
   #sum{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:12px;padding:4px var(--pad) 0}
   #sum #count{font-size:14px}#sum #sort{text-overflow:ellipsis;grid-area:1/3;justify-self:end;border:0;background-color:transparent;font-size:16px;padding:0 20px 0 0;background-position:right center;max-width:100%}
   #clr{min-height:44px;font-size:14px;color:var(--acc)}
@@ -249,7 +254,7 @@ dialog::backdrop{background:#0007}
   #filters>.lb{line-height:50px}
   .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin-right:calc(var(--pad)*-1);padding-right:var(--pad)}.chips::-webkit-scrollbar{display:none}
   #fD{margin-right:0;padding-right:3px}
-  .chips button{height:44px;padding:0 16px;border-radius:22px}
+  .chips button{height:44px;padding:0 16px;border-radius:22px}#fS .x{width:44px;padding:0}
   #album{grid-template-columns:clamp(200px,min(29vw,30vh),320px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:18px 32px;padding:28px var(--pad)}
   .info{display:contents}
   #album>img{grid-area:1/1}#aH{grid-area:2/1;min-width:0}#aB{grid-area:1/2/3/3;min-width:0;padding-right:44px}
@@ -312,6 +317,7 @@ dialog::backdrop{background:#0007}
     </select>
     <span class="lb">Género</span><div class="chips" id="fG" role="group" aria-label="Género"></div>
     <span class="lb" id="lT" hidden>Etiqueta</span><div class="chips" id="fT" role="group" aria-label="Etiqueta" hidden></div>
+    <span class="lb" id="lS" hidden>Guardados</span><div class="chips" id="fS" role="group" aria-label="Filtros guardados" hidden></div>
     <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
   </section>
   <div id="sum"><button id="clr" aria-label="Quitar filtros" hidden>Limpiar</button></div>
@@ -575,6 +581,44 @@ function addTyped(e){
   if(current.tags.some(t => tagKey(t) === tagKey(v))) toast("Este álbum ya tiene esa etiqueta."); else setTag(current, v, true);
   $("tI").value = ""; $("tI").focus({preventScroll:true});
 }
+
+/* ---------- filtros guardados ----------
+   {"década|género|clave de etiqueta": {v:JSON con d, g y t ("" = borrado), t:cuándo, s:1 si ya está en la planilla}}. La misma combinación guardada
+   en dos equipos es una sola. El nombre se arma con los filtros, así no hay que escribir nada. */
+let filt = store.get("filt") || {};
+const filtKey = f => [f.d, f.g, tagKey(f.t)].join("|"), filtNow = () => ({d:fDec, g:fGen, t:fTag});
+const filtName = f => [f.d && decadeName(f.d), f.g, f.t && (tagNames.get(tagKey(f.t)) || f.t)].filter(Boolean).join(" + ");
+function readFilt(v){   // la planilla se puede tocar a mano: lo que no se entiende no se muestra
+  try{ const o = JSON.parse(v), f = {d:String(o.d || ""), g:String(o.g || ""), t:String(o.t || "")}; return (!f.d || /^\d{3}0$/.test(f.d)) && filtName(f) ? f : null; }catch{ return null; }
+}
+const savedFilt = () => { const m = new Map(); for(const e of Object.values(filt)){ const f = e.v && readFilt(e.v); if(f) m.set(filtKey(f), f); } return [...m.values()].sort((a,b) => byName(filtName(a), filtName(b))); };
+function setFilt(f, on){
+  const key = filtKey(f), put = (k,v) => { filt[k] = {v, t:Math.max(Date.now(), filt[k] ? filt[k].t + 1 : 0)}; };
+  if(on) put(key, JSON.stringify(f));
+  else for(const [k,e] of Object.entries(filt)){ const x = e.v && readFilt(e.v); if(x && filtKey(x) === key) put(k, ""); }
+  if(!demo){ store.set("filt", filt); cloudSoon(); }
+  filtSeen = null; render(); const b = $("fS").querySelector(on ? "[aria-pressed=true]" : ".save"); if(b) b.focus({preventScroll:true});
+  toast("“" + filtName(f) + "”: " + (on ? "filtro guardado." : "filtro borrado de los guardados."));
+}
+let filtSeen = "";
+function showFilt(base){
+  const list = savedFilt(), cur = filtKey(filtNow()), box = $("fS"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, left = box.scrollLeft, out = [];
+  if([fDec, fGen, fTag].filter(Boolean).length > 1 && !list.some(f => filtKey(f) === cur)){
+    const f = filtNow(), b = el("button", "save", "Guardar " + filtName(f)); b.onclick = () => setFilt(f, true); out.push(b); }
+  for(const f of list){
+    const k = filtKey(f), on = k === cur, t = tagKey(f.t), b = el("button", null, filtName(f)); b.dataset.k = k; b.setAttribute("aria-pressed", on);
+    b.append(el("small", null, base.filter(a => (!f.d || decade(a) === f.d) && (!f.g || a.gr === f.g) && (!t || a.tags.some(x => tagKey(x) === t))).length));
+    b.onclick = () => { if(on) fDec = fGen = fTag = ""; else{ $("q").value = ""; fDec = f.d; fGen = f.g; fTag = t ? tagNames.get(t) || f.t : ""; } render(); };
+    out.push(b);
+    if(on){ const x = el("button", "x"); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
+      x.title = "Borrar de los guardados"; x.setAttribute("aria-label", "Borrar de los guardados: " + filtName(f)); x.onclick = () => setFilt(f, false); out.push(x); }
+  }
+  box.replaceChildren(...out); box.hidden = $("lS").hidden = !out.length || !base.length; box.scrollLeft = left;
+  if(cur !== filtSeen){ filtSeen = cur; const x = box.querySelector(".x"), w = box.getBoundingClientRect();   // en el teléfono la fila se desliza: el que se aplica queda a la vista con su ×
+    if(x){ const over = x.getBoundingClientRect().right + 16 - w.right, under = x.previousSibling.getBoundingClientRect().left - 16 - w.left; box.scrollLeft += over > 0 ? over : Math.min(0, under); }
+    else if(box.querySelector(".save")) box.scrollLeft = 0; }
+  if(had){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
+}
 const chunk = (l,n) => Array.from({length:Math.ceil(l.length/n)}, (_,i) => l.slice(i*n, i*n+n));
 /* Los géneros no se piden a Spotify: ya no los informa y cada artista gasta un pedido del límite.
    Faltan: artistas sin género todavía no buscados, y los que buscó la versión anterior, que no guardaba los votos. */
@@ -644,6 +688,7 @@ function showGen(){
 
 /* ---------- correcciones compartidas entre equipos ----------
    Una planilla privada de Google las guarda. La dirección y la clave se escriben en cada equipo y no están en este archivo. */
+const FILT = "filtro:";   // en la planilla: id "filtros", campo "filtro:clave", valor = la combinación
 const TAG = "etiqueta:";   // en la planilla: campo "etiqueta:clave", valor = nombre de la etiqueta
 let cloud = store.get("cloud"), cloudBusy = false, cloudT, cloudErr = "";
 const CLOUD_URL = /^https:\/\/script\.google\.com\/(a\/)?(macros\/)?([\w.-]+\/)*exec$/;
@@ -655,7 +700,8 @@ async function cloudSync(){
   cloudBusy = true; cloudErr = ""; showCloud();
   try{
     const fresh = (o, f) => Object.entries(o).filter(([,e]) => !e.s).map(([k,e]) => { const [id, campo] = f(k); return {id, campo, valor:e.v, nombre:nameOf(id), t:e.t}; });
-    const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; })];
+    const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; }),
+      ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; })];
     let j;   // sin encabezados propios: así el navegador no hace una consulta previa, que Apps Script no contesta
     try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, cambios})})).json(); }
     catch{ throw new Error(navigator.onLine === false ? "Sin internet: los cambios se suben después." : "No se pudo llegar a la planilla. Revisar la dirección y que el acceso sea para “Cualquier persona”."); }
@@ -664,16 +710,17 @@ async function cloudSync(){
     const take = (o, k, f) => { const mine = o[k], v = f.valor.trim(); if(!mine || f.t >= mine.t){ if(!mine ? v : mine.v !== v) changed = true; o[k] = {v, t:f.t, s:1}; } };
     for(const f of j.filas){
       if(f.campo === "genero" && /^(al|ar):/.test(f.id)) take(edits, f.id, f);
+      else if(f.id === "filtros" && f.campo.startsWith(FILT)) take(filt, f.campo.slice(FILT.length), f);
       else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
     }
-    store.set("edits", edits); store.set("tags", tags); cloud.t = Date.now(); store.set("cloud", cloud);
+    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); cloud.t = Date.now(); store.set("cloud", cloud);
     if(changed && !$("app").hidden) render();
   }catch(e){ cloudErr = e.message; }
   cloudBusy = false; showCloud(); return !cloudErr;
 }
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
-  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las etiquetas y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Las etiquetas, los filtros guardados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
     cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
 }
 async function cloudConnect(e){
@@ -681,7 +728,7 @@ async function cloudConnect(e){
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags)]) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -816,7 +863,7 @@ function render(){
   chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
   chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a)), a => a.tags, fTag, byName, k => fTag = k);
   const tagged = !!fTag || base.some(a => a.tags.length); $("lT").hidden = $("fT").hidden = $("sT").hidden = !tagged; $("filters").classList.toggle("tagged", tagged);
-  $("filters").hidden = !base.length; $("clr").hidden = !some; showGen(); showFill();
+  showFilt(base); $("filters").hidden = !base.length; $("clr").hidden = !some; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
   if(!syncing) $("count").textContent = (some ? shown.length + " de " : "") + base.length + (demo ? " (demo)" : base.length === 1 ? " álbum" : " álbumes");
@@ -848,8 +895,8 @@ const PHONE = matchMedia("(max-width:640px)"), TOUCH = matchMedia("(any-pointer:
 /* En pantallas táctiles algunas piezas cambian de lugar. Se mueven de verdad, y no solo a la vista, para que VoiceOver y el teclado sigan el mismo orden. */
 function layout(){
   const phone = PHONE.matches, compact = phone || TOUCH.matches;
-  if(phone){ $("sum").prepend($("count")); $("sum").append($("sort"), $("gen")); }
-  else{ document.querySelector("header>div").append($("count")); $("fD").after($("sort")); $("filters").append($("gen")); }
+  if(phone){ $("sum").prepend($("count")); $("sum").append($("sort"), $("gen")); $("filters").after($("fS")); }
+  else{ document.querySelector("header>div").append($("count")); $("fD").after($("sort")); $("filters").append($("fS"), $("gen")); }
   const acts = $("aPlay").parentNode; compact ? $("aM").after(acts) : $("aH").append(acts);
   (phone ? $("aB") : compact ? $("aH") : acts).append($("aRm"));
   compact ? $("album").prepend($("aX")) : $("album").append($("aX"));
@@ -1089,9 +1136,16 @@ function mark(){   // la canción que suena se reconoce por el nombre, porque la
   const t = np && np.item, id = t && t.album && t.album.id, k = t && isOpen && current && current.id === id ? songKey(t.name) : null;
   document.querySelectorAll("#aL li").forEach(b => { const on = k !== null && b.dataset.name === k; b.classList.toggle("now", on); on ? b.setAttribute("aria-current","true") : b.removeAttribute("aria-current"); });
   recs().forEach(b => b.classList.toggle("on", b.dataset.id === id)); }
+/* Al azar: los últimos 30 que salieron no se repiten, tampoco después de cerrar la app. Si con los filtros ya salieron todos, empieza otra vuelta. */
+let drawn = store.get("rnd") || [];
 function randomAlbum(){
-  const pool = shown.filter(a => !current || a.id !== current.id), a = (pool.length ? pool : shown)[Math.floor(Math.random() * (pool.length || shown.length))];
-  a ? openAlbum(a,true) : toast("No hay álbumes para elegir con estos filtros.");
+  const free = l => { const p = shown.filter(a => !l.includes(a.id) && !(current && a.id === current.id)); return p.length ? p : null; };
+  let pool = free(drawn);
+  if(!pool && shown.length){ const last = drawn.find(id => shown.some(a => a.id === id)); drawn = drawn.filter(id => !shown.some(a => a.id === id)); pool = free([last]) || free([]) || shown; }
+  if(!pool) return toast("No hay álbumes para elegir con estos filtros.");
+  const a = pool[Math.floor(Math.random() * pool.length)];
+  drawn = [a.id, ...drawn.filter(id => id !== a.id)].slice(0, 30); if(!demo) store.set("rnd", drawn);
+  openAlbum(a, true);
 }
 
 /* ---------- "Me gusta" en la canción que suena ---------- */
@@ -1227,7 +1281,7 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
@@ -1245,7 +1299,7 @@ $("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(
 $("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
 $("tF").onsubmit = addTyped; $("tEd").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editTags(); $("tBtn").focus({preventScroll:true}); } };
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("info"); store.del("mbl"); info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
