@@ -96,10 +96,14 @@ summary::-webkit-details-marker{display:none}
 #album :focus-visible{outline-color:var(--on)}
 ol{list-style:none;padding:0}
 #aL{columns:270px 2;column-gap:28px}
-#aL li{break-inside:avoid}
-#aL button{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:6px;width:100%;min-height:34px;align-items:center;padding:5px 8px;text-align:left;font-size:14px;border-radius:6px;font-variant-numeric:tabular-nums}
+#aL li{break-inside:avoid;display:flex;align-items:center}
+#aL .tr{flex:1;min-width:0;display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:6px;width:100%;min-height:34px;align-items:center;padding:5px 8px;text-align:left;font-size:14px;border-radius:6px;font-variant-numeric:tabular-nums}
 #aL button:hover{background:color-mix(in srgb,var(--on) 14%,transparent)}
 #aL .now{font-weight:700;color:var(--two)}
+.like svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.like[aria-pressed=true] svg{fill:currentColor}
+#aL .like{flex:none;width:38px;min-height:34px;display:grid;place-items:center;border-radius:6px}
+#now .like[aria-pressed=true]{color:var(--acc)}
 .close{position:absolute;right:12px;top:12px;width:40px;height:40px;display:grid;place-items:center;z-index:2;border-radius:50%}
 #aX{right:auto;left:calc(100% - clamp(220px,28vw,360px) - var(--pad) - 80px)}
 .close:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
@@ -162,7 +166,7 @@ dialog::backdrop{background:#0007}
   header{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;min-height:0;position:static}
   .tools{grid-column:2}
   #now{position:fixed;inset:auto 0 0;z-index:7;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--top);border-width:1px 0 0;border-radius:0;box-shadow:none}
-  #now img{width:64px;height:64px}#now .k{width:46px}
+  #now img{width:64px;height:64px}#now .k{width:40px;height:64px}
   #prog{top:0;bottom:auto}
   .rec{scroll-margin-top:calc(10px + env(safe-area-inset-top))}
 }
@@ -185,7 +189,7 @@ dialog::backdrop{background:#0007}
   .info h2{font-size:22px}
   .acts>*{min-height:44px;border-radius:22px}
   #gBtn{min-height:44px}#gEd :is(select,button){height:44px;border-radius:22px}#gEd select{font-size:16px;border-radius:8px}
-  #aL{columns:1}#aL button{min-height:44px;font-size:15px}
+  #aL{columns:1}#aL :is(.tr,.like){min-height:44px;font-size:15px}#aL .like{width:44px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -211,6 +215,7 @@ dialog::backdrop{background:#0007}
     <div><h1>Álbumes</h1><span id="count" role="status"></span></div>
   <section id="now" aria-label="Reproduciendo" hidden>
     <button id="nOpen"><img id="nArt" alt=""><span class="tx"><b id="nT"></b><small id="nA"></small></span></button>
+    <button class="k like" id="nLike" hidden><svg viewBox="0 0 24 24"><path d="M12 20.500 4.200 12.700a5 5 0 0 1 7.100-7.100l.7.7.7-.7a5 5 0 0 1 7.100 7.100z"/></svg></button>
     <button class="k" id="prev" aria-label="Tema anterior"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4v16L9 12z"/></svg></button>
     <button class="k" id="pp" aria-label="Pausar"><svg viewBox="0 0 24 24"><path id="ppi" d=""/></svg></button>
     <button class="k" id="next" aria-label="Tema siguiente"><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4l11 8L4 20z"/></svg></button>
@@ -313,7 +318,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- conexión (PKCE, sin servidor ni clave secreta) ---------- */
 const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const rnd = n => b64(crypto.getRandomValues(new Uint8Array(n)));
-async function login(back){   // back: búsqueda, o {rm: álbum a quitar}, a retomar cuando se vuelve de dar el permiso
+async function login(back){   // back: búsqueda, o {rm: álbum a quitar} o {like: canción, al: álbum abierto}, a retomar cuando se vuelve de dar el permiso
   const verifier = rnd(48), state = rnd(16);
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   store.set("pkce", {verifier, state, back});
@@ -612,9 +617,15 @@ async function addAlbum(a, b){
 }
 
 /* ---------- quitar de la biblioteca ---------- */
-let rmA = null;
+let rmA = null, rmGo = null;   // el mismo cuadro sirve para quitar un álbum y para pedir el permiso de "Me gusta"
+function askLike(t){
+  rmGo = () => login({like:{uri:t.uri, name:t.name}, al:isOpen ? current.id : ""});
+  $("rT").textContent = "Permiso para “Me gusta”"; $("rP").textContent = "Para cambiar tus canciones de Me gusta, Spotify pide un permiso. Se da una sola vez en cada equipo.";
+  $("rGo").textContent = "Dar permiso"; $("rGo").classList.remove("danger"); $("rGo").disabled = $("rNo").disabled = false;
+  if(!$("rm").open) $("rm").showModal(); $("rNo").focus();
+}
 function askRemove(a){
-  rmA = a; const ok = canAdd();
+  rmA = a; rmGo = removeAlbum; const ok = canAdd();
   $("rT").textContent = "¿Quitar “" + a.name + "”?";
   $("rP").textContent = ok ? "Se quita de tu biblioteca de Spotify, no solo de esta app. Se puede volver a agregar con el botón +, pero queda como recién guardado."
     : "Para quitar álbumes, Spotify pide un permiso nuevo. Se da una sola vez en cada equipo y después se vuelve a esta pregunta.";
@@ -745,9 +756,11 @@ async function openAlbum(a, random){
   try{
     const ts = await tracks(a); if(current !== a) return;
     $("aM").textContent = meta(Math.round(ts.reduce((s,t) => s + t.ms, 0)/60000) + " min");
-    $("aL").replaceChildren(...ts.map((t,i) => { const li = el("li"), b = el("button"); b.dataset.uri = t.uri;
-      b.append(el("span",null,i+1), el("span",null,t.name), el("span",null,mmss(t.ms))); b.onclick = () => play(a,i); li.append(b); return li; }));
-    mark();
+    $("aL").replaceChildren(...ts.map((t,i) => { const li = el("li"), b = el("button","tr"); b.dataset.uri = t.uri;
+      b.append(el("span",null,i+1), el("span",null,t.name), el("span",null,mmss(t.ms))); b.onclick = () => play(a,i); li.append(b);
+      if(likeable(t.uri)){ const h = $("nLike").cloneNode(true); h.removeAttribute("id"); h.className = "like"; h.hidden = false; h.dataset.like = t.uri; h.onclick = () => toggleLike(t); li.append(h); }
+      return li; }));
+    mark(); showLikes(); loadLikes(ts.map(t => t.uri));
   }catch(e){ fail(e); }
 }
 function showGenre(){
@@ -761,11 +774,46 @@ function hideAlbum(){
   recs().forEach(b => b.setAttribute("aria-expanded", false));
   const r = back && current && recOf(current); if(r) r.focus({preventScroll:true});
 }
-function mark(){ document.querySelectorAll("#aL button").forEach(b => { const on = !!(np && np.item && np.item.uri === b.dataset.uri); b.classList.toggle("now", on); on ? b.setAttribute("aria-current","true") : b.removeAttribute("aria-current"); });
+function mark(){ document.querySelectorAll("#aL .tr").forEach(b => { const on = !!(np && np.item && np.item.uri === b.dataset.uri); b.classList.toggle("now", on); on ? b.setAttribute("aria-current","true") : b.removeAttribute("aria-current"); });
   const id = np && np.item && np.item.album && np.item.album.id; recs().forEach(b => b.classList.toggle("on", b.dataset.id === id)); }
 function randomAlbum(){
   const pool = shown.filter(a => !current || a.id !== current.id), a = (pool.length ? pool : shown)[Math.floor(Math.random() * (pool.length || shown.length))];
   a ? openAlbum(a,true) : toast("No hay álbumes para elegir con estos filtros.");
+}
+
+/* ---------- "Me gusta" en canciones ---------- */
+const liked = new Map(), likeAt = new Map(), likeBusy = new Set();   // estado por canción; hora del último cambio hecho acá; pedidos en curso
+let likeWarned = false, likeNow = "", likeRead = 0;
+const likeable = uri => demo || /^spotify:track:/.test(uri || "");
+function showLikes(){
+  const t = np && np.item, n = $("nLike"); n.hidden = !(t && likeable(t.uri)); if(t){ n.dataset.like = t.uri; n.title = t.name; }
+  document.querySelectorAll("[data-like]").forEach(b => { const on = liked.get(b.dataset.like) === true, row = b.previousElementSibling;
+    b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", "Me gusta: " + (b === n ? n.title : row.children[1].textContent)); b.title = on ? "Quitar de Me gusta" : "Agregar a Me gusta"; });
+}
+/* Lee de a 40, el máximo de Spotify. Lo que se tocó acá en el último minuto manda sobre la lectura. */
+async function loadLikes(uris){
+  if(demo) return;
+  uris = [...new Set(uris)].filter(likeable); const t0 = Date.now(); likeRead = t0;
+  try{
+    for(let i = 0; i < uris.length; i += 40){
+      const c = uris.slice(i, i + 40), r = await api("/me/library/contains?uris=" + encodeURIComponent(c.join(",")));
+      c.forEach((u,k) => { if(!likeBusy.has(u) && !((likeAt.get(u) || 0) > t0 - 60000)) liked.set(u, r[k] === true); });
+      showLikes();
+    }
+  }catch(e){ if(e.expired) return fail(e); if(!likeWarned){ likeWarned = true; toast("No se pudo leer qué canciones ya están en Me gusta. Los corazones pueden aparecer vacíos."); } }
+}
+async function toggleLike(t){
+  const u = t.uri, on = liked.get(u) !== true;   // si no se sabe el estado, agrega: nunca quita a ciegas
+  if(likeBusy.has(u)) return;
+  if(!canAdd()) return askLike(t);
+  const was = liked.get(u); likeBusy.add(u); liked.set(u, on); showLikes();
+  try{
+    if(!demo) await api("/me/library?uris=" + encodeURIComponent(u), {method:on ? "PUT" : "DELETE"});
+    likeAt.set(u, Date.now()); if(!on) toast("“" + t.name + "” ya no está en Me gusta.");
+  }catch(e){
+    liked.set(u, was);
+    if(e.status === 403 && /scope/i.test(e.message)){ const k = store.get("tok"); if(k){ k.s = ""; store.set("tok", k); } askLike(t); } else fail(e);
+  }finally{ likeBusy.delete(u); showLikes(); }
 }
 
 /* ---------- reproducción ---------- */
@@ -801,12 +849,13 @@ async function poll(){
 }
 function showNow(){
   const on = !!(np && np.item); $("now").hidden = !on; document.documentElement.style.setProperty("--bar", on && matchMedia("(max-width:980px)").matches ? "64px" : "0px");
-  if(!on) return mark();
+  if(!on){ likeNow = ""; showLikes(); return mark(); }
   const t = np.item, al = t.album || {};
   $("nT").textContent = t.name; $("nA").textContent = (t.artists || []).map(x => x.name).join(", ");
   const u = img(al.images || t.images, 64); if($("nArt").src !== u) $("nArt").src = u;
   $("ppi").setAttribute("d", np.is_playing ? PAUSE : PLAY); $("pp").setAttribute("aria-label", np.is_playing ? "Pausar" : "Reproducir");
-  mark(); tick();
+  mark(); showLikes(); tick();
+  if(t.uri !== likeNow){ likeNow = t.uri; loadLikes([t.uri]); }
 }
 let asked = 0;
 function tick(){
@@ -865,9 +914,9 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { demo = true; edits = {}; const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); demo = true; edits = {}; const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
-$("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = removeAlbum; $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
+$("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
 $("q").oninput = render; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
@@ -882,7 +931,7 @@ addEventListener("online", cloudSync);
 $("gBtn").onclick = () => { $("gEd").hidden = !$("gEd").hidden; showGenre(); if(!$("gEd").hidden) $("gSel").focus({preventScroll:true}); };
 $("gAl").onclick = () => setGenre(current, "al", $("gSel").value); $("gAr").onclick = () => setGenre(current, "ar", $("gSel").value); $("gAuto").onclick = () => setGenre(current, "", "");
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; showSetup(); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
@@ -891,7 +940,7 @@ history.scrollRestoration = "manual";
 addEventListener("resize", () => { if(isOpen) place(); if(np) showNow(); });
 $("pp").onclick = () => control("pp"); $("next").onclick = () => control("next"); $("prev").onclick = () => control("prev");
 $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, a = albums.find(x => x.id === id); a ? openAlbum(a) : toast("Este álbum no está en la biblioteca."); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(isOpen && Date.now() - likeRead > 30000) loadLikes([...document.querySelectorAll("[data-like]")].map(b => b.dataset.like)); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
 
 (async () => {
   const p = new URLSearchParams(location.search); let back, note;
@@ -914,6 +963,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
   showApp(); poll(); cloudSync();
   if(typeof back === "string") openAdd(back);
   else if(back && back.rm){ const a = albums.find(a => a.id === back.rm); if(a){ openAlbum(a); askRemove(a); } }
+  else if(back && back.like){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); if(!note && canAdd()) toggleLike(back.like).then(() => { if(liked.get(back.like.uri)) toast("“" + back.like.name + "” ya está en Me gusta."); }); }
   if(note) toast(note);
   // Una biblioteca guardada por la versión anterior no trae los artistas: se vuelve a leer.
   if(!lib || lib.a.some(a => !a.ids) || Date.now() - lib.t > 3600e3) sync(); else spotifyGenres();
