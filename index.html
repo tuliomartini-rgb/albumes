@@ -60,6 +60,7 @@ summary::-webkit-details-marker{display:none}
 #fG,#fT{grid-column:2/4}
 #gen{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--soft);font-size:13px}
 #gen .ctl{height:32px;color:var(--ink)}
+#sum{display:none}
 
 /* Muro */
 #wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 22px;padding:20px var(--pad) 40px}
@@ -202,6 +203,60 @@ dialog::backdrop{background:#0007}
   #tNow button,#tSug button{min-height:44px;border-radius:22px}#tI{height:44px;font-size:16px}#tF button{height:44px;border-radius:22px}
   #aL{columns:1}#aL li{font-size:15px}#aF a{display:inline-block;padding:8px 0}
 }
+/* ---------- iPhone y iPad ----------
+   El encabezado queda fijo y opaco, y los botones arrancan 16px más abajo de la hora y la batería: ahí iOS difumina lo que haya. */
+@media (max-width:640px),(any-pointer:coarse){
+  :root{--pad:max(16px,env(safe-area-inset-left),env(safe-area-inset-right)); --head:calc(68px + env(safe-area-inset-top))}
+  header{position:sticky;min-height:0;padding-top:max(12px,calc(env(safe-area-inset-top) + 16px))}
+  .ctl,#q{height:44px}#q{border-radius:22px;font-size:16px}#addB{width:44px}.tools .ctl{border-radius:22px}.menu{top:50px;max-height:calc(100dvh - var(--head) - var(--bar) - 40px);overflow-y:auto}
+  .rec{scroll-margin-top:calc(var(--head) + 20px)}#album{scroll-margin-top:var(--head)}.rec,button,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .rec:active .art{opacity:.75}
+  #now{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#now .k{width:44px}
+  .hit .ctl,#nMore,#gen .ctl{height:44px}
+  /* Álbum abierto: la cruz acompaña al bajar por la lista */
+  #aX{position:sticky;top:calc(var(--head) + 10px);left:auto;right:auto;width:44px;height:44px;background:var(--cover)}
+  #aH .acts>*{min-height:44px;border-radius:22px}
+  #gBtn{min-height:44px}#gEd :is(select,button){height:44px;border-radius:22px}#gEd select{font-size:16px;border-radius:8px}
+  #tNow{margin-top:0}#tNow button,#tSug button{min-height:44px;border-radius:22px}#tI{height:44px;font-size:16px}#tF button{height:44px;border-radius:22px}
+  #aL li{font-size:15px;min-height:36px}#aF a{display:inline-block;padding:8px 0}
+  #aRm{min-height:44px;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+}
+@media (max-width:640px){
+  /* Una sola fila siempre a mano: buscar, agregar, azar y más */
+  header{flex-wrap:nowrap;gap:8px}
+  header>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #q{flex:1 1 0;order:0;height:44px}.ctl{height:44px}.tools .ctl{padding:0 13px}#addB.ctl{padding:0}
+  #filters,#filters.tagged{padding-top:12px;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  #filters select,#sum select{-webkit-appearance:none;appearance:none;font-size:16px;padding:0 24px 0 12px;
+    background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a8a90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center/10px 16px}
+  #filters select.set{background-color:var(--acc)}
+  #sum{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:12px;padding:4px var(--pad) 0}
+  #sum #count{font-size:14px}#sum #sort{text-overflow:ellipsis;grid-area:1/3;justify-self:end;border:0;background-color:transparent;font-size:16px;padding:0 20px 0 0;background-position:right center;max-width:100%}
+  #clr{min-height:44px;font-size:14px;color:var(--acc)}
+  #sum #gen{grid-column:1/-1;padding-bottom:4px}
+  #wall{padding-top:8px}
+  #album{padding:18px var(--pad) 14px}
+  #aX{float:right;margin:-8px -8px 0 -36px}
+  .info h2{padding-right:44px}
+  #aH{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}#aH>*{flex:1 1 100%;min-width:0}
+  #aH>#gLine,#aH>#tNow{flex:0 1 auto;margin:0}
+  #aH .acts{margin:12px 0 4px}#aH .acts .play{flex:1 1 auto;justify-content:center}
+  #aB{margin-top:8px}#aRm{display:block;margin-top:10px}
+}
+@media (any-pointer:coarse) and (min-width:641px){
+  /* iPad: más tapas por fila, filtros en una línea que se desliza, y tapa a un lado con las canciones al otro */
+  #wall{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:22px 18px;padding-top:16px}
+  #filters>.lb{line-height:50px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin-right:calc(var(--pad)*-1);padding-right:var(--pad)}.chips::-webkit-scrollbar{display:none}
+  #fD{margin-right:0;padding-right:3px}
+  .chips button{height:44px;padding:0 16px;border-radius:22px}
+  #album{grid-template-columns:clamp(200px,min(29vw,30vh),320px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:18px 32px;padding:28px var(--pad)}
+  .info{display:contents}
+  #album>img{grid-area:1/1}#aH{grid-area:2/1;min-width:0}#aB{grid-area:1/2/3/3;min-width:0;padding-right:44px}
+  #aX{grid-area:1/2/3/3;justify-self:end;align-self:start;margin:-10px -4px 0 0}
+  .info h2{font-size:24px;padding-right:0}
+  #aH .acts{margin:14px 0 6px}#gLine{margin-top:0}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -259,21 +314,22 @@ dialog::backdrop{background:#0007}
     <span class="lb" id="lT" hidden>Etiqueta</span><div class="chips" id="fT" role="group" aria-label="Etiqueta" hidden></div>
     <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
   </section>
+  <div id="sum"><button id="clr" aria-label="Quitar filtros" hidden>Limpiar</button></div>
   <main id="wall"></main>
   <div class="note" id="empty" hidden></div>
 </div>
 
 <section id="album" aria-labelledby="aT" hidden>
-  <div class="info"><h2 id="aT"></h2><p id="aA"></p><p id="aM"></p>
+  <div class="info"><div id="aH"><h2 id="aT"></h2><p id="aA"></p><p id="aM"></p>
     <p id="gLine"><span id="gNow"></span><button id="gBtn" aria-expanded="false" aria-controls="gEd">Corregir género</button></p>
     <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
     <div id="tNow" role="group" aria-label="Etiquetas"></div>
     <div id="tEd" hidden><div id="tSug" role="group" aria-label="Etiquetas ya usadas"></div>
       <form id="tF"><input id="tI" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Ej.: A escuchar" aria-label="Nueva etiqueta"><button>Agregar</button></form></div>
-    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><button id="aRm">Quitar de la biblioteca</button></div>
-    <div id="aW" hidden><p id="aS" role="status"></p><button id="aRe">Probar de nuevo</button></div>
-    <ol id="aL"></ol><div id="aD" hidden></div><p id="aF" hidden></p></div>
+    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><a id="aWeb" target="_blank" rel="noopener" hidden>Abrir en la web</a><button id="aRm">Quitar de la biblioteca</button></div></div>
+    <div id="aB"><div id="aW" hidden><p id="aS" role="status"></p><button id="aRe">Probar de nuevo</button></div>
+    <ol id="aL"></ol><div id="aD" hidden></div><p id="aF" hidden></p></div></div>
   <img id="aI" alt="">
   <button class="close" id="aX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.6 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
 </section>
@@ -281,7 +337,7 @@ dialog::backdrop{background:#0007}
 <dialog id="devs" class="box" aria-labelledby="dT">
   <button class="close" id="dX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
   <h2 id="dT"></h2><p id="dP"></p><div class="list" id="dL"></div>
-  <div class="acts"><button id="dRe">Buscar de nuevo</button><a id="dA" target="_blank" rel="noopener">Abrir en Spotify</a></div>
+  <div class="acts"><button id="dRe">Buscar de nuevo</button><a id="dA" target="_blank" rel="noopener">Abrir en Spotify</a><a id="dWeb" target="_blank" rel="noopener" hidden>Abrir en la web</a></div>
 </dialog>
 <dialog id="cloud" class="box" aria-labelledby="cT">
   <button class="close" id="cX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
@@ -530,7 +586,7 @@ const moreGenres = () => { if(Object.values(gen).some(g => g.mb) && noGenre().le
    Con el servidor ocupado, el álbum abierto insiste en el turno siguiente; lo que corre en segundo plano espera cada vez más. */
 let mbNext = 0, mbFront = 0;
 const STALE = new Error("Se abrió otro álbum.");
-async function mb(path, {front, live} = {}){
+async function mb(path, {front, live, busy} = {}){
   for(let n = 0;; n++){
     while(!front && mbFront) await wait(300);
     const at = Math.max(Date.now(), mbNext); mbNext = at + 1200; await wait(at - Date.now());
@@ -539,18 +595,28 @@ async function mb(path, {front, live} = {}){
     if(r.status === 404) return {};
     if(r.status !== 503 && r.status !== 429) throw new Error("MusicBrainz respondió con un error (" + r.status + ").");
     if(n >= (front ? 9 : 6)) throw new Error("MusicBrainz está saturado. Lo encontrado hasta ahora quedó guardado; probar de nuevo más tarde.");
-    if(!front) await wait(2000 * (n + 1));
+    if(busy) busy();
+    if(!front) await wait(Math.min(6000, 2000 * (n + 1)));
   }
+}
+/* Si MusicBrainz no responde, lo encontrado queda guardado y se retoma solo, cada vez más espaciado (de 1 a 5 minutos). */
+let genT2, genWait = false, genFails = 0;
+function genAgain(){
+  if(demo || !store.get("tok")){ genWait = false; return; }
+  if(document.visibilityState !== "visible" || syncing){ genT2 = setTimeout(genAgain, 5000); return; }
+  noGenre().length ? mbGenres() : (genWait = false, showGen());
 }
 async function mbGenres(){
   if(demo) return toast("En la demo no se buscan géneros.");
   if(searching) return;
+  clearTimeout(genT2); genWait = false;
   const ids = noGenre(), parts = chunk(ids,50); let done = 0;
+  const say = busy => { searching = "Buscando géneros: " + done + " de " + ids.length + " artistas" + (busy ? ". MusicBrainz está ocupado, reintentando." : ""); showGen(); }, o = {busy:() => say(true)};
   try{
     for(const c of parts){
-      searching = "Buscando géneros: " + done + " de " + ids.length + " artistas"; showGen();
+      say();
       const spot = i => "https://open.spotify.com/artist/" + i;
-      const j = await mb("url?inc=artist-rels&" + c.map(i => "resource=" + encodeURIComponent(spot(i))).join("&"));
+      const j = await mb("url?inc=artist-rels&" + c.map(i => "resource=" + encodeURIComponent(spot(i))).join("&"), o);
       const pairs = [];   // enlace exacto entre el artista de Spotify y el de MusicBrainz, sin adivinar por nombre
       for(const u of j.urls || (j.resource ? [j] : [])){
         const id = c.find(i => u.resource === spot(i));
@@ -558,21 +624,22 @@ async function mbGenres(){
       }
       const tags = {}, mbids = [...new Set(pairs.map(p => p[1]))];
       for(const m of chunk(mbids,50)){
-        const s = await mb("artist?limit=100&query=" + encodeURIComponent("arid:(" + m.join(" OR ") + ")"));
+        const s = await mb("artist?limit=100&query=" + encodeURIComponent("arid:(" + m.join(" OR ") + ")"), o);
         for(const x of s.artists || []){ const t = (x.tags || []).filter(t => t.count > 0); tags[x.id] = t.sort((a,b) => b.count - a.count).slice(0,20).map(t => [t.name, t.count]); }
       }
       for(const i of c) gen[i] = {g:pairs.filter(p => p[0] === i).flatMap(p => tags[p[1]] || []), mb:2};
       done += c.length; store.set("gen", gen); if(!isOpen) render();
     }
-  }catch(e){ toast(e.message); searching = ""; return render(); }
-  searching = ""; render();
+  }catch(e){ searching = ""; genWait = true; genFails++; genT2 = setTimeout(genAgain, Math.min(5, genFails) * 60000); return render(); }
+  searching = ""; genFails = 0; render();
   if(noGenre().length) mbGenres();   // álbumes agregados mientras se buscaba
 }
 function showGen(){
   const base = inUse(), n = base.filter(a => a.gr === NOGEN).length;
   $("genB").hidden = !!searching || !(n && (demo || noGenre().length));
   $("gen").hidden = !searching && ($("genB").hidden || syncing);
-  $("genT").textContent = searching || (n === 1 ? "1 álbum sin género." : n + " de " + base.length + " álbumes sin género.");
+  $("genB").textContent = genWait && !demo ? "Probar ahora" : "Buscar en MusicBrainz";
+  $("genT").textContent = searching || (genWait && !demo && noGenre().length ? "MusicBrainz está ocupado. Los géneros que faltan se buscan solos en unos minutos." : n === 1 ? "1 álbum sin género." : n + " de " + base.length + " álbumes sin género.");
 }
 
 /* ---------- correcciones compartidas entre equipos ----------
@@ -749,7 +816,7 @@ function render(){
   chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
   chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a)), a => a.tags, fTag, byName, k => fTag = k);
   const tagged = !!fTag || base.some(a => a.tags.length); $("lT").hidden = $("fT").hidden = $("sT").hidden = !tagged; $("filters").classList.toggle("tagged", tagged);
-  $("filters").hidden = !base.length; showGen(); showFill();
+  $("filters").hidden = !base.length; $("clr").hidden = !some; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
   if(!syncing) $("count").textContent = (some ? shown.length + " de " : "") + base.length + (demo ? " (demo)" : base.length === 1 ? " álbum" : " álbumes");
@@ -775,6 +842,29 @@ function render(){
   }
 }
 const clearFilters = () => { $("q").value = fDec = fGen = fTag = ""; };
+
+/* ---------- pantalla: Mac, iPad o iPhone ---------- */
+const PHONE = matchMedia("(max-width:640px)"), TOUCH = matchMedia("(any-pointer:coarse)");
+/* En pantallas táctiles algunas piezas cambian de lugar. Se mueven de verdad, y no solo a la vista, para que VoiceOver y el teclado sigan el mismo orden. */
+function layout(){
+  const phone = PHONE.matches, compact = phone || TOUCH.matches;
+  if(phone){ $("sum").prepend($("count")); $("sum").append($("sort"), $("gen")); }
+  else{ document.querySelector("header>div").append($("count")); $("fD").after($("sort")); $("filters").append($("gen")); }
+  const acts = $("aPlay").parentNode; compact ? $("aM").after(acts) : $("aH").append(acts);
+  (phone ? $("aB") : compact ? $("aH") : acts).append($("aRm"));
+  compact ? $("album").prepend($("aX")) : $("album").append($("aX"));
+  if(isOpen) place();
+}
+for(const m of [PHONE, TOUCH]) m.addEventListener("change", layout);
+
+/* En la computadora el enlace spotify: abre la app instalada; la web queda a mano después de tocarlo, por si la app no está.
+   En iPhone, iPad y Android el enlace común ya abre la app. */
+const MOBILE = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+function spotifyLink(id, web, a){
+  const l = $(id), w = $(web), app = !MOBILE && /^spotify:album:\w+$/.test(a.uri); w.hidden = true; w.href = a.link; l.href = app ? a.uri : a.link;
+  if(app) l.removeAttribute("target"); else l.target = "_blank";
+  l.onclick = app ? () => setTimeout(() => w.hidden = false, 1500) : null;
+}
 
 /* ---------- álbum abierto dentro del muro ---------- */
 let isOpen = false;
@@ -940,12 +1030,12 @@ async function fill(){
 async function openAlbum(a, random){
   current = a; fromRandom = !!random;
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
-  $("aM").textContent = meta(a); $("aI").src = a.l || a.s; $("aLink").href = a.link; $("aLink").hidden = demo; $("aAgain").hidden = !random;
+  $("aM").textContent = meta(a); $("aI").src = a.l || a.s; spotifyLink("aLink", "aWeb", a); $("aLink").hidden = demo; $("aAgain").hidden = !random;
   $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = true;
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
   showGenre(); showTags(); place(); $("aPlay").focus({preventScroll:true});
-  recOf(a).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
+  (TOUCH.matches && innerHeight < 500 ? $("album") : recOf(a)).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
   tint(a.s).then(c => { if(current.id === a.id) paint(c); });
   showTracks(a);
 }
@@ -1059,7 +1149,7 @@ function pick(a,pos,ds){
   $("dT").textContent = ds.length ? "¿Dónde reproducir?" : "Spotify no está abierto";
   $("dP").textContent = ds.length ? "Spotify está disponible en estos equipos." : "Abrir Spotify en el celular, la computadora o un parlante, y buscar de nuevo.";
   $("dL").replaceChildren(...ds.map(d => { const b = el("button",null,d.name); b.onclick = () => play(a,pos,d.id); return b; }));
-  $("dA").href = a.link; $("dRe").onclick = () => play(a,pos);
+  spotifyLink("dA", "dWeb", a); $("dRe").onclick = () => play(a,pos);
   if(!$("devs").open) $("devs").showModal();
 }
 let pt;
@@ -1142,11 +1232,11 @@ $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add"
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
-$("q").oninput = render; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
+$("q").oninput = () => { render(); if((PHONE.matches || TOUCH.matches) && !isOpen && scrollY) scrollTo(0,0); }; $("clr").onclick = () => { clearFilters(); render(); }; $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
 $("sort").value = prefs.sort; $("fBare").checked = prefs.bare; $("fEp").checked = prefs.ep; $("fComp").checked = prefs.comp;
 const pref = (id,k,p) => $(id).onchange = e => { prefs[k] = e.target[p]; store.set("prefs", prefs); render(); };
 pref("sort","sort","value"); pref("fBare","bare","checked"); pref("fEp","ep","checked"); pref("fComp","comp","checked"); $("fFill").checked = prefs.fill; pref("fFill","fill","checked"); $("fFill").addEventListener("change", fill);
-$("genB").onclick = mbGenres;
+$("genB").onclick = mbGenres; layout();
 $("cOpen").onclick = () => { $("more").open = false; showCloud(); $("cloud").showModal(); }; $("cX").onclick = () => $("cloud").close(); $("cF").onsubmit = cloudConnect;
 $("cNow").onclick = cloudSync; $("cOff").onclick = () => { cloud = null; cloudErr = ""; store.del("cloud"); showCloud(); };
 $("cCopy").onclick = async () => { try{ await navigator.clipboard.writeText(cloud.u + "#" + cloud.k); toast("Código copiado. Incluye la clave: pegarlo solo en equipos propios."); }catch{ toast("El navegador no permitió copiar."); } };
