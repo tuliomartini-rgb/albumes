@@ -283,6 +283,13 @@ dialog::backdrop{background:#0007}
   .info h2{font-size:24px;padding-right:0}
   #aH .acts{margin:14px 0 6px}#gLine{margin-top:0}
 }
+/* Playlists por etiqueta */
+#pl{max-height:min(86vh,720px);overflow-y:auto}#pl .close{z-index:1}#plM:empty{display:none}#plM{color:var(--ink)}#plP{margin-top:12px;height:44px}#plW{margin-top:14px}
+#plW .hit{grid-template-columns:minmax(0,1fr) auto}#plW .hit .ctl{height:44px}#plW a{display:inline-block;padding:6px 0;font-size:14px;color:var(--acc)}
+#plW .miss{display:inline;padding:6px 0;font-size:13px;text-align:left;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+#plL{margin-top:10px;font-size:14px}#plB{min-height:44px;padding:0 4px;margin-left:4px;text-decoration:underline;text-underline-offset:3px}
+#plE{display:flex;flex-wrap:wrap;gap:8px}#plE select{flex:1 1 180px;min-width:0;height:44px;padding:0 8px;font-size:16px;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px}
+#plE button{height:44px;padding:0 16px;border:1px solid currentColor;border-radius:22px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -323,6 +330,7 @@ dialog::backdrop{background:#0007}
         <label><input type="checkbox" id="fEp">Incluir EPs<span id="nEp"></span></label>
         <label><input type="checkbox" id="fComp">Incluir compilados<span id="nComp"></span></label>
         <label><input type="checkbox" id="fFill">Buscar fichas de a poco<span id="nFill"></span></label>
+        <button id="plO">Playlists por etiqueta</button>
         <button id="uOpen">Duplicados<span id="nDup"></span></button>
         <button id="sync">Actualizar biblioteca</button>
         <button id="cOpen">Sincronizar equipos<span id="cDot"></span></button>
@@ -358,6 +366,8 @@ dialog::backdrop{background:#0007}
     <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
     <div id="tNow" role="group" aria-label="Etiquetas"></div>
+    <div id="plL" hidden><span id="plN" role="status"></span><button id="plB"></button>
+      <div id="plE" hidden><select id="plS" aria-label="Canción para la playlist"></select><button id="plG">Usar esta</button></div></div>
     <div id="tEd" hidden><div id="tSug" role="group" aria-label="Etiquetas ya usadas"></div>
       <form id="tF"><input id="tI" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Ej.: A escuchar" aria-label="Nueva etiqueta"><button>Agregar</button></form></div>
     <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><a id="aWeb" target="_blank" rel="noopener" hidden>Abrir en la web</a><button id="aRm">Quitar de la biblioteca</button></div></div>
@@ -396,6 +406,12 @@ dialog::backdrop{background:#0007}
   <button class="close" id="uX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
   <h2 id="uT" tabindex="-1">Duplicados</h2><p id="uP" role="status"></p><div id="uL"></div>
 </dialog>
+<dialog id="pl" class="box" aria-labelledby="plT">
+  <button class="close" id="plX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
+  <h2 id="plT" tabindex="-1">Playlists por etiqueta</h2>
+  <p>Cada playlist junta la canción más escuchada en Spotify de cada disco con esa etiqueta. Es privada y se actualiza al poner o quitar la etiqueta.</p>
+  <p id="plM" role="status"></p><button class="ctl solid" id="plP" hidden>Dar permiso</button><div id="plW"></div>
+</dialog>
 <div id="toast" role="alert" hidden></div>
 
 <script>
@@ -405,7 +421,7 @@ const CLIENT_ID = "1008de46f7344651a9aef134c69b3dcb";
 
 const $ = id => document.getElementById(id);
 const API = "https://api.spotify.com/v1", AUTH = "https://accounts.spotify.com";
-const SCOPES = "user-library-read user-library-modify user-read-playback-state user-modify-playback-state";
+const SCOPES = "user-library-read user-library-modify user-read-playback-state user-modify-playback-state playlist-read-private playlist-modify-private";
 const REDIRECT = location.origin + location.pathname;
 const PLAY = "M6 3.500 21 12 6 20.500z", PAUSE = "M5 4h5v16H5zM14 4h5v16h-5z";
 
@@ -428,7 +444,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- conexión (PKCE, sin servidor ni clave secreta) ---------- */
 const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const rnd = n => b64(crypto.getRandomValues(new Uint8Array(n)));
-async function login(back){   // back: búsqueda, o {rm: álbum a quitar} o {like: canción, al: álbum abierto}, a retomar cuando se vuelve de dar el permiso
+async function login(back){   // back: búsqueda, o {pl: clave de etiqueta} o {rm: álbum a quitar} o {like: canción, al: álbum abierto}, a retomar cuando se vuelve de dar el permiso
   const verifier = rnd(48), state = rnd(16);
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   store.set("pkce", {verifier, state, back});
@@ -599,6 +615,7 @@ function showTags(){
     const b = el("button","t",t); b.insertAdjacentHTML("beforeend", X); b.title = "Quitar etiqueta"; b.setAttribute("aria-label", "Quitar etiqueta " + t);
     b.onclick = () => { setTag(a, t, false); if(isOpen) $("tBtn").focus({preventScroll:true}); else toast("“" + a.name + "” ya no tiene la etiqueta “" + t + "”."); }; return b; }), more);
   if(had) more.focus({preventScroll:true});
+  showSong();
   const rest = [...new Set(albums.flatMap(x => x.tags))].filter(t => !a.tags.includes(t)).sort(byName);
   $("tSug").hidden = !rest.length;
   $("tSug").replaceChildren(...rest.map(t => { const b = el("button",null,"+ " + t); b.setAttribute("aria-label", "Agregar etiqueta " + t);
@@ -758,6 +775,7 @@ function showGen(){
    Una planilla privada de Google las guarda. La dirección y la clave se escriben en cada equipo y no están en este archivo. */
 const FILT = "filtro:";   // en la planilla: id "filtros", campo "filtro:clave", valor = la combinación
 const DUP = "distintos:";   // en la planilla: id "duplicados", campo "distintos:idÁlbum|idÁlbum", valor "sí" ("" = se vuelve a mostrar)
+const LIST = "lista:", PUESTA = "puesta:";   // playlists por etiqueta: ver más abajo
 const TAG = "etiqueta:";   // en la planilla: campo "etiqueta:clave", valor = nombre de la etiqueta
 let cloud = store.get("cloud"), cloudBusy = false, cloudT, cloudErr = "";
 const CLOUD_URL = /^https:\/\/script\.google\.com\/(a\/)?(macros\/)?([\w.-]+\/)*exec$/;
@@ -771,6 +789,7 @@ async function cloudSync(){
     const fresh = (o, f) => Object.entries(o).filter(([,e]) => !e.s).map(([k,e]) => { const [id, campo] = f(k); return {id, campo, valor:e.v, nombre:nameOf(id), t:e.t}; });
     const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; }),
       ...fresh(rates, k => k.split("|")),   // campos "puntaje" y "nota"
+      ...fresh(plist, k => { const i = k.indexOf("|"); return [k.slice(0,i), k.slice(i+1)]; }),   // campos "lista:", "cancion" y "puesta:"
       ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; }),
       ...fresh(apart, k => ["duplicados", DUP + k]).map(c => ({...c, nombre:c.campo.slice(DUP.length).split("|").map(i => nameOf("al:" + i)).filter(Boolean).join(" / ")}))];
     let j;   // sin encabezados propios: así el navegador no hace una consulta previa, que Apps Script no contesta
@@ -785,15 +804,16 @@ async function cloudSync(){
       else if(f.id === "duplicados" && f.campo.startsWith(DUP)) take(apart, f.campo.slice(DUP.length), f);
       else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
       else if(/^(puntaje|nota)$/.test(f.campo) && f.id.startsWith("al:")) take(rates, f.id + "|" + f.campo, f);
+      else if((f.id === "listas" && f.campo.startsWith(LIST)) || (f.id.startsWith("al:") && (f.campo === "cancion" || f.campo.startsWith(PUESTA)))) take(plist, f.id + "|" + f.campo, f);
     }
-    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); store.set("rates", rates); cloud.t = Date.now(); store.set("cloud", cloud);
+    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); store.set("rates", rates); store.set("plist", plist); cloud.t = Date.now(); store.set("cloud", cloud);
     if(changed && !$("app").hidden) render();
   }catch(e){ cloudErr = e.message; }
-  cloudBusy = false; showCloud(); return !cloudErr;
+  cloudBusy = false; showCloud(); if(!cloudErr) plSync(); return !cloudErr;
 }
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
-  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, las etiquetas, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, las etiquetas y sus playlists, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
     cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
 }
 async function cloudConnect(e){
@@ -801,7 +821,7 @@ async function cloudConnect(e){
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates)]) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates), ...Object.values(plist)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -983,6 +1003,157 @@ function showDup(){
   box.replaceChildren(...on.map(l => group(l, "No son duplicados", "No son duplicados: ", "sí")));
   if(off.length) box.append(el("h3",null,"Descartados"), el("small",null,"Marcados como “No son duplicados”."), ...off.map(l => group(l, "Volver a mostrar", "Volver a mostrar como duplicado: ", "")));
   box.scrollTop = top; if(had){ const b = [...box.querySelectorAll("[data-k]")].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
+}
+
+/* ---------- playlist por etiqueta ----------
+   En la planilla y en este equipo, plist = {"id|campo": {v, t:cuándo, s:1 si ya está en la planilla}}, con tres campos:
+   "listas|lista:clave de etiqueta" = {id de la playlist, on:1 si se actualiza}; "al:idÁlbum|cancion" = {u:canción, n:nombre, f:kworb, deezer o mano};
+   "al:idÁlbum|puesta:clave de etiqueta" = la canción que la app sumó. Solo se quita lo que la app sumó: lo agregado a mano en Spotify no se toca. */
+let plist = store.get("plist") || {}, plBusy = false, plGoing = "", plSay = "", plErr = "", plTold = "", plWait = 0;
+const plMiss = new Set(), kwMem = new Map(), TRACK = /^spotify:track:[A-Za-z0-9]{22}$/;
+const canPl = () => { const s = ((store.get("tok") || {}).s || "").split(" "); return s.includes("playlist-modify-private") && s.includes("playlist-read-private"); };
+const plGet = k => plist[k] ? plist[k].v : "", plPut = (k,v) => { plist[k] = {v, t:Math.max(Date.now(), plist[k] ? plist[k].t + 1 : 0)}; store.set("plist", plist); };
+const plRead = (k, ok) => { try{ const o = JSON.parse(plGet(k)); return ok(o) ? o : null; }catch{ return null; } };   // la planilla se puede tocar a mano
+const readList = key => plRead("listas|" + LIST + key, o => /^[A-Za-z0-9]{22}$/.test(o.id)), readSong = id => plRead("al:" + id + "|cancion", o => TRACK.test(o.u) && typeof o.n === "string");
+const activeLists = () => Object.keys(plist).filter(k => k.startsWith("listas|" + LIST)).map(k => k.slice(7 + LIST.length)).map(key => ({key, ...readList(key)})).filter(l => l.on === 1);
+const taggedIds = key => new Set(Object.entries(tags).filter(([,e]) => e.v && tagKey(e.v) === key).sort((a,b) => a[1].t - b[1].t).map(([k]) => k.slice(3, k.indexOf("|"))));
+const putIn = key => new Map(Object.entries(plist).filter(([k,e]) => e.v && k.startsWith("al:") && k.endsWith("|" + PUESTA + key) && k.indexOf("|") + 1 + PUESTA.length + key.length === k.length).map(([k,e]) => [k.slice(3, k.indexOf("|")), e.v]));
+const lacks = l => [...taggedIds(l.key)].filter(i => !readSong(i) && !plMiss.has(i) && albums.some(a => a.id === i));
+function plDiff(l){
+  const ids = taggedIds(l.key), had = putIn(l.key), want = new Map(); for(const i of ids){ const s = readSong(i); if(s) want.set(i, s.u); }
+  return {want, add:[...want].filter(([i,u]) => had.get(i) !== u), del:[...had].filter(([i,u]) => want.has(i) ? want.get(i) !== u : !ids.has(i))};
+}
+
+/* La planilla busca en Kworb y en Deezer, porque el navegador no puede leerlos. */
+async function ask(q){
+  let j; try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, ...q})})).json(); }catch{ throw new Error("No se pudo llegar a la planilla. Se prueba de nuevo más tarde."); }
+  if(j.error) throw new Error(j.error === "clave" ? "La clave no coincide con la de la planilla." : "La planilla no pudo buscar la canción: " + j.error);
+  if(j.filas) throw new Error("Falta actualizar el código de la planilla.");
+  return j;
+}
+/* Elige el tema del disco con más reproducciones. Las versiones en vivo, remixes y demos de Kworb no cuentan, salvo que el disco traiga justo esa. */
+const VARIANT = /\b(live|en vivo|ao vivo|en directo|unplugged|remix|rework|acoustic|acustic[oa]|demo|edit|instrumental|sessions?|sesion(es)?|cover|karaoke|sinfonic[oa]|a ?capella|reprise|dub|gira|tour|take|outtake|rehearsal|bbc|(?<!\b(lp|original|album|mono|stereo|\d{4}) )mix)\b/;
+const songBase = s => { const b = s.replace(/\s+[-–]\s.*$/,"") || s; return plain(b.replace(/(\S)\s*[([].*$/,"$1")) || norm(s); };
+const songRest = s => { const b = s.search(/\s+[-–]\s|(?<=\S)\s*[([]/); return b < 0 ? "" : plain(s.slice(b)); };
+function topSong(ts, rows, live){
+  const full = s => plain(s) || norm(s), bases = ts.map(t => songBase(t.name)); let best = null, top = 0;
+  ts.forEach((t,i) => {
+    const own = VARIANT.test(songRest(t.name)), one = bases.indexOf(bases[i]) === bases.lastIndexOf(bases[i]);
+    for(const [id, name, n] of rows) if(n > top && ((id && t.uri === "spotify:track:" + id) || (full(name) === full(t.name) && (own || !live)) || (!own && !live && one && songBase(name) === bases[i] && !VARIANT.test(songRest(name))))){ top = n; best = t; }
+  });
+  return best;
+}
+async function ownTracks(a){
+  let ts = trackMem.get(a.id);
+  if(!ts || !ts.length){
+    ts = []; let url = "/albums/" + a.id + "/tracks?limit=50"; while(url && ts.length < 200){ const p = await api(url); ts.push(...p.items.filter(Boolean).map(slimTrack)); url = p.next; }
+    trackMem.set(a.id, ts);
+  }
+  return ts.filter(t => TRACK.test(t.uri));
+}
+async function findSong(a){
+  const ts = await ownTracks(a), ar = (a.ids || [])[0], live = LIVE.test(plain(a.name)) || /unplugged/i.test(a.name), pick = (rows, f) => { const t = topSong(ts, rows, live); return t && {u:t.uri, n:t.name, f}; };
+  if(!ts.length) return null;
+  if(ar && !kwMem.has(ar)) kwMem.set(ar, (await ask({artista:ar})).canciones || []);
+  const s = ar && pick(kwMem.get(ar), "kworb"); if(s) return s;
+  const who = firstArtist(a), bare = x => plain(x).replace(/^(the|los|las|la|el) /,""), l = ((await ask({deezer:{q:(who + " " + baseTitle(a.name)).trim()}})).discos || [])
+    .filter(d => titleKey(d[1]) === titleKey(a.name) && (!who || bare(d[2]) === bare(who))).sort((x,y) => Math.abs(x[3] - a.n) - Math.abs(y[3] - a.n))[0];
+  return l ? pick((await ask({deezer:{id:l[0]}})).canciones || [], "deezer") : null;
+}
+
+/* Deja cada playlist activa igual a su etiqueta. Corre después de cada sincronización y no pide nada a Spotify si no hay cambios. */
+async function plWrite(l){
+  const {want, add, del} = plDiff(l), path = "/playlists/" + l.id + "/items", put = [];
+  if(add.length){
+    const there = new Set(); let url = path + "?limit=100&additional_types=track";
+    while(url){ const p = await api(url); for(const x of p.items || []){ const t = x && (x.item || x.track); if(t){ there.add(t.uri); if(t.linked_from) there.add(t.linked_from.uri); } } url = p.next; }
+    for(const c of chunk([...new Set(add.map(x => x[1]))].filter(u => !there.has(u)), 100)) await api(path, {method:"POST", body:{uris:c}});
+    for(const [i,u] of add){ plPut("al:" + i + "|" + PUESTA + l.key, u); put.push(i); }
+  }
+  const keep = new Set(want.values());
+  for(const c of chunk([...new Set(del.map(x => x[1]))].filter(u => !keep.has(u)), 100)) await api(path, {method:"DELETE", body:{items:c.map(uri => ({uri}))}});
+  for(const [i] of del) if(!want.has(i)) plPut("al:" + i + "|" + PUESTA + l.key, "");
+  return {add:put, del:del.filter(([i]) => !want.has(i)).length};
+}
+async function plSync(){
+  if(demo || !cloud || plBusy || Date.now() < plWait || !store.get("tok") || !canPl()) return;
+  const lists = activeLists(); if(!lists.some(l => { const d = plDiff(l); return d.add.length || d.del.length || lacks(l).length; })) return showPl();
+  plBusy = true; plErr = ""; let bad = null, wrote = false; const said = [];
+  try{
+    const ids = [...new Set(lists.flatMap(lacks))];
+    for(const [n,i] of ids.entries()){
+      const a = albums.find(a => a.id === i); if(!a) continue;
+      plSay = "Buscando canciones: " + (n + 1) + " de " + ids.length + "."; showPl();
+      try{ const s = await findSong(a); if(!s) plMiss.add(i); else if(!readSong(i)){ plPut("al:" + i + "|cancion", JSON.stringify(s)); wrote = true; } }catch(e){ bad = e; break; }
+      if(ids.length > 3) await wait(1000);   // de a poco, para cuidar el límite de pedidos de Spotify
+    }
+    plSay = "Actualizando en Spotify…"; showPl();
+    if(!(bad && (bad.expired || bad.quota))) for(const l of lists){ const r = await plWrite(l), name = tagNames.get(l.key) || l.key; if(r.add.length || r.del) wrote = true;
+      if(r.add.length) said.push((r.add.length === 1 ? "“" + readSong(r.add[0]).n + "” se sumó" : r.add.length + " canciones se sumaron") + " a la playlist “" + name + "”."); else if(r.del) said.push("La playlist “" + name + "” quedó actualizada."); }
+  }catch(e){ bad = bad || e; }
+  plBusy = false; plSay = "";
+  if(wrote) cloudSoon();
+  if(bad) plFail(bad); else{ plTold = ""; if(said.length) toast(said.join(" ")); }
+  showPl(); if(isOpen) showSong();
+}
+function plFail(e){
+  if(e.expired) return fail(e);
+  if(e.quota) plWait = Date.now() + 15 * 60000;
+  if(e.status === 403 && /scope/i.test(e.message)){ const t = store.get("tok"); if(t){ t.s = t.s.replace(/playlist-\S+/g,"").trim(); store.set("tok", t); } e = new Error("Falta el permiso de Spotify para las playlists."); }
+  plErr = e.status === 404 ? "Spotify no encuentra la playlist. Tocar “Pausar” y después “Reanudar” para crearla de nuevo." : e.message;
+  if(plErr !== plTold){ plTold = plErr; if(!$("pl").open) toast("Playlists: " + plErr); }
+}
+async function plOn(key){
+  if(plGoing) return; if(demo) return toast("En la demo no se crean playlists.");
+  if(!cloud) return; if(!canPl()) return login({pl:key});
+  plGoing = key; plErr = ""; showPl();
+  try{
+    await ask({version:1});   // antes de crear nada, que la planilla tenga el código nuevo
+    const l = readList(key), name = tagNames.get(key) || key; let id = "";
+    if(l) for(let url = "/me/playlists?limit=50"; url && !id;){ const p = await api(url); if((p.items || []).some(x => x && x.id === l.id)) id = l.id; url = p.next; }   // se pudo haber borrado en Spotify
+    if(!id){ id = (await api("/me/playlists", {method:"POST", body:{name, public:false, description:"La canción más escuchada de cada disco con la etiqueta " + name + "."}})).id; for(const i of putIn(key).keys()) plPut("al:" + i + "|" + PUESTA + key, ""); }
+    plPut("listas|" + LIST + key, JSON.stringify({id, on:1})); plMiss.clear(); cloudSoon();
+  }catch(e){ plFail(e); }
+  plGoing = ""; showPl(); if(isOpen) showSong(); plSync();
+}
+function plOff(key){ const l = readList(key); plPut("listas|" + LIST + key, JSON.stringify({id:l.id, on:0})); plErr = ""; cloudSoon(); showPl(); if(isOpen) showSong(); }
+function openPl(){ $("pl").showModal(); showPl(); $("plT").focus(); }
+function showPl(){
+  if(!$("pl").open) return;
+  const keys = [...new Set([...albums.flatMap(a => a.tags || []).map(tagKey), ...activeLists().map(l => l.key)])].sort((a,b) => byName(tagNames.get(a) || a, tagNames.get(b) || b)), box = $("plW"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  const ready = demo || (cloud && canPl()); $("plP").hidden = demo || !cloud || canPl();
+  $("plM").textContent = demo ? "En la demo no se crean playlists." : !cloud ? "Primero hay que conectar la planilla, en Más > Sincronizar equipos." : !canPl() ? "Spotify pide un permiso nuevo para crear playlists. Se da una sola vez en cada equipo."
+    : plErr || plSay || (keys.length ? "" : "Todavía no hay etiquetas. Se agregan al abrir un disco.");
+  box.replaceChildren(...keys.map(key => {
+    const l = readList(key), on = !!l && l.on === 1, ids = taggedIds(key), name = tagNames.get(key) || key, row = el("div","hit"), tx = el("div","tx"), b = el("button", "ctl" + (l ? "" : " solid"), plGoing === key ? "Un momento…" : on ? "Pausar" : l ? "Reanudar" : "Crear playlist");
+    const inside = putIn(key).size;
+    tx.append(el("b",null,name), el("small",null, ids.size + (ids.size === 1 ? " disco" : " discos") + (l ? ", " + inside + (inside === 1 ? " canción" : " canciones") + " en la playlist" + (on ? "" : ", en pausa") : "")));
+    if(on) for(const i of ids) if(!readSong(i) && plMiss.has(i)){ const a = albums.find(a => a.id === i); if(!a) continue; const m = el("button","miss","Elegir la canción de " + a.name); m.onclick = () => { $("pl").close(); openAlbum(a); editSong(); }; tx.append(m); }
+    if(l){ const w = el("a",null,"Abrir en Spotify"); w.href = "https://open.spotify.com/playlist/" + l.id; w.target = "_blank"; w.rel = "noopener"; tx.append(w); }
+    b.dataset.k = key; b.disabled = !ready || !!plGoing; b.setAttribute("aria-label", b.textContent + ": " + name); b.onclick = () => on ? plOff(key) : plOn(key);
+    row.append(tx, b); return row; }));
+  if(had !== null){ const b = [...box.querySelectorAll("[data-k]")].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
+}
+/* En el álbum abierto: qué canción va a la playlist, y cambiarla. */
+function showSong(){
+  const a = current, on = !demo && activeLists().some(l => a.tags.some(t => tagKey(t) === l.key)), s = on && readSong(a.id); $("plL").hidden = !on; if(!on){ $("plE").hidden = true; return; }
+  $("plN").textContent = "Canción para la playlist: " + (s ? s.n : plMiss.has(a.id) ? "sin elegir" : !canPl() ? "falta el permiso de Spotify" : plErr ? "todavía no se pudo buscar" : "buscando…");
+  $("plB").textContent = !$("plE").hidden ? "Cancelar" : !canPl() ? "Dar permiso" : s ? "Cambiar" : "Elegir"; $("plB").setAttribute("aria-expanded", !$("plE").hidden);
+}
+async function editSong(){
+  const a = current; if(!canPl()) return login({pl:"", al:a.id});
+  if(!$("plE").hidden){ $("plE").hidden = true; return showSong(); }
+  $("plB").disabled = true;
+  try{
+    const ts = await ownTracks(a), s = readSong(a.id); if(!isOpen || current.id !== a.id) return;
+    if(!ts.length) return toast("Spotify no informa las canciones de este disco.");
+    $("plS").replaceChildren(...ts.map((t,i) => { const o = el("option",null,i + 1 + ". " + t.name); o.value = t.uri; return o; })); if(s && ts.some(t => t.uri === s.u)) $("plS").value = s.u;
+    $("plE").hidden = false; showSong(); $("plS").focus({preventScroll:true});
+  }catch(e){ fail(e); }finally{ $("plB").disabled = false; }
+}
+function useSong(){
+  const a = current, t = (trackMem.get(a.id) || []).find(t => t.uri === $("plS").value); if(!t) return;
+  plPut("al:" + a.id + "|cancion", JSON.stringify({u:t.uri, n:t.name, f:"mano"})); plMiss.delete(a.id); $("plE").hidden = true; showSong(); $("plB").focus({preventScroll:true}); cloudSoon();
 }
 
 /* ---------- muro ---------- */
@@ -1229,7 +1400,7 @@ async function openAlbum(a, random){
   keepNote(); current = a; fromRandom = !!random;
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
   $("aM").textContent = meta(a); $("aI").src = a.l || a.s; spotifyLink("aLink", "aWeb", a); $("aLink").hidden = demo; $("aAgain").hidden = !random;
-  $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = $("scE").hidden = true;
+  $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = $("scE").hidden = $("plE").hidden = true;
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
   if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
   showGenre(); showTags(); showRate(); place(); $("aPlay").focus({preventScroll:true});
@@ -1432,7 +1603,7 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; plist = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
@@ -1456,6 +1627,8 @@ $("scE").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editNot
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") keepNote(); }); addEventListener("pagehide", keepNote);
 $("more").ontoggle = () => { if($("more").open) showDup(); };
 $("uOpen").onclick = () => { $("more").open = false; $("dup").showModal(); $("uL").scrollTop = 0; showDup(); $("uT").focus(); }; $("uX").onclick = () => $("dup").close();
+$("plO").onclick = () => { $("more").open = false; openPl(); }; $("plX").onclick = () => $("pl").close(); $("plP").onclick = () => login({pl:""});
+$("plB").onclick = editSong; $("plG").onclick = useSong;
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
 $("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
@@ -1488,6 +1661,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
   const lib = store.get("lib"); if(lib) albums = lib.a;
   showApp(); poll(); cloudSync();
   if(typeof back === "string") openAdd(back);
+  else if(back && back.pl !== undefined){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); else openPl(); if(!note && canPl() && back.pl) plOn(back.pl); }
   else if(back && back.rm){ const a = albums.find(a => a.id === back.rm); if(a){ openAlbum(a); askRemove(a); } }
   else if(back && back.like){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); if(!note && canAdd()) toggleLike(back.like).then(() => { if(liked.get(back.like.uri)) toast("“" + back.like.name + "” ya está en Me gusta."); }); }
   if(note) toast(note);
