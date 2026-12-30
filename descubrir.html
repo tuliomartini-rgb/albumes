@@ -616,8 +616,13 @@ $("rand").onclick = () => { const l = shown.filter(d => d !== current && !starsO
 $("fBare").onchange = () => { document.body.classList.toggle("bare", $("fBare").checked); if(isOpen) place(); }; $("pdO").onclick = () => { $("more").open = false; $("ped").scrollIntoView(); $("pI").focus({preventScroll:true}); };
 $("syO").onclick = async () => { if(!store.get("cloud")) return toast("La planilla se conecta en Álbumes, en Más, Sincronizar equipos."); await sync(); toast(cloudErr || "Sincronizado."); };
 /* Al volver a Álbumes, primero termina de guardar: así el puntaje y el disco ya están cuando se abre. */
-for(const a of document.querySelectorAll('a[href="./"]')) a.onclick = async e => { if(e.metaKey || e.ctrlKey || e.shiftKey) return; keepNote(); keepPed(); if(!saving.size && !(store.get("cloud") && (busy || Object.keys(pend).length))) return;
-  e.preventDefault(); toast("Guardando los cambios…"); const all = async () => { await Promise.all(saving.values()); for(let i = 0; i < 20 && !cloudErr && (busy || Object.keys(pend).length); i++){ if(!busy) await sync(); else await new Promise(r => setTimeout(r, 200)); } }; await Promise.race([all(), new Promise(r => setTimeout(r, 6000))]); location.href = "./"; };
+const inApp = window.parent !== window;   // en el iPad y el iPhone, Álbumes instalada muestra esta página adentro; para volver se recarga la app
+for(const a of document.querySelectorAll('a[href="./"]')) a.onclick = e => { if(!inApp && (e.metaKey || e.ctrlKey || e.shiftKey)) return; if(leave()) e.preventDefault(); };
+function goHome(){ if(!inApp){ location.href = "./"; return; } parent.history.replaceState(null, ""); parent.location.reload(); }
+let leaving = false;
+function leave(){ keepNote(); keepPed(); if(leaving) return true; if(!saving.size && !(store.get("cloud") && (busy || Object.keys(pend).length))){ if(!inApp) return false; goHome(); return true; } leaving = true; finish(); return true; }
+async function finish(){
+  toast("Guardando los cambios…"); const all = async () => { await Promise.all(saving.values()); for(let i = 0; i < 20 && !cloudErr && (busy || Object.keys(pend).length); i++){ if(!busy) await sync(); else await new Promise(r => setTimeout(r, 200)); } }; await Promise.race([all(), new Promise(r => setTimeout(r, 6000))]); leaving = false; goHome(); }
 let pw; const keepPed = () => { const v = $("pI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== ((entry("al:descubrir","nota") || {}).v || "")){ put("al:descubrir", "nota", v, "Pedido para Claude"); showCloud(); } }; $("pI").oninput = () => { clearTimeout(pw); pw = setTimeout(keepPed, 1000); }; $("pI").onblur = keepPed;
 document.addEventListener("click", e => { if($("more").open && !$("more").contains(e.target)) $("more").open = false; });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("devs").open){ if($("more").open) $("more").open = false; else closeAlbum(); } });

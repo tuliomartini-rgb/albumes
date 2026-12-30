@@ -346,6 +346,7 @@ header>div:first-child{white-space:nowrap}
 #tD{display:none;margin-left:14px;font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.15;padding:0 0 1px;text-decoration:none;color:inherit;opacity:.8}#tD:hover{opacity:1}
 .menu #dsO{display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;text-decoration:none}.menu #dsO:hover{background:var(--hit)}
 @media (min-width:1301px){#tD{display:inline}.menu #dsO{display:none}}
+#dF{position:fixed;inset:0;z-index:30;background:var(--band)}#dF iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -1841,8 +1842,27 @@ $("pp").onclick = () => control("pp"); $("next").onclick = () => control("next")
 $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, a = albums.find(x => x.id === id); a ? openAlbum(a) : toast("Este álbum no está en la biblioteca."); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(np && np.item) loadLike(np.item); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
 
+/* Descubrir dentro de la app instalada. En iPhone y iPad, el ícono de inicio manda cualquier otra página al navegador; por eso ahí la app se recarga
+   y muestra Descubrir en su lugar, sin arrancar Álbumes por detrás. En el navegador común el enlace funciona como siempre. */
+const installed = () => navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
+for(const i of ["tD","dsO"]) $(i).onclick = e => { if(!installed()) return; try{ sessionStorage.setItem("alb.go","1"); }catch{ return; } e.preventDefault(); keepNote(); location.reload(); };
+function inside(){   // true si Descubrir quedó abierta
+  let go; try{ go = sessionStorage.getItem("alb.go"); sessionStorage.removeItem("alb.go"); }catch{} if(!go) return Promise.resolve(false);
+  return new Promise(res => {
+    const box = el("div"), f = el("iframe"); box.id = "dF"; f.title = "Descubrir"; f.src = "descubrir.html"; let done = false;
+    const end = ok => { if(done) return; done = true; clearTimeout(t); if(!ok) box.remove(); res(ok); }, t = setTimeout(() => end(false), 15000);
+    f.onload = () => { const w = f.contentWindow; let ok = false; try{ ok = typeof w.leave === "function"; }catch{} if(!ok || done) return end(false);
+      // si el equipo no le avisa a la página de adentro cuánto ocupan la hora y la batería, se deja ese lugar acá
+      const gap = (d,s) => { const x = d.createElement("i"); x.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-" + s + ")"; d.body.append(x); const h = x.getBoundingClientRect().height; x.remove(); return h; };
+      const fit = () => { box.style.padding = Math.max(0, gap(document,"top") - gap(w.document,"top")) + "px 0 " + Math.max(0, gap(document,"bottom") - gap(w.document,"bottom")) + "px"; }; fit(); addEventListener("resize", fit);
+      if(!(history.state && history.state.desc)) history.pushState({desc:1}, ""); addEventListener("popstate", () => { if(!(history.state && history.state.desc)) w.leave(); }); f.focus(); end(true); };
+    box.append(f); document.body.append(box);
+  });
+}
+
 (async () => {
-  const p = new URLSearchParams(location.search); let back, note;
+  const asked = (() => { try{ return !!sessionStorage.getItem("alb.go"); }catch{ return false; } })(); if(await inside()) return;
+  const p = new URLSearchParams(location.search); let back, note = asked ? "No se pudo abrir Descubrir. Probar de nuevo en unos minutos." : undefined;
   const bad = m => { if(!store.get("tok")){ showSetup(m); return true; } note = m; };   // si ya estaba conectada, la app sigue andando con el permiso anterior
   if(p.has("code") || p.has("error")){
     const s = store.get("pkce"); store.del("pkce"); history.replaceState(null, "", location.pathname);
