@@ -231,7 +231,6 @@ dialog::backdrop{background:#0007}
   #tNow{margin-top:0}#tNow button,#tSug button{min-height:44px;border-radius:22px}#tI{height:44px;font-size:16px}#tF button{height:44px;border-radius:22px}
   #scS{margin-left:-10px}#scS button{width:44px;height:44px}#scS svg{width:25px;height:25px}#scB{min-height:44px}#scE button{height:44px;border-radius:22px}
   #aL li{font-size:15px;min-height:36px}#aF a{display:inline-block;padding:8px 0}
-  #aRm{min-height:44px;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 }
 @media (max-width:640px){
   /* Una sola fila siempre a mano: buscar, agregar, azar y más */
@@ -247,7 +246,7 @@ dialog::backdrop{background:#0007}
   #aH{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}#aH>*{flex:1 1 100%;min-width:0}
   #aH>#gLine,#aH>#tNow{flex:0 1 auto;margin:0}
   #aH .acts{margin:12px 0 4px}#aH .acts .play{flex:1 1 auto;justify-content:center}
-  #aB{margin-top:8px}#aRm{display:block;margin-top:10px}
+  #aB{margin-top:8px}
 }
 @media (any-pointer:coarse) and (min-width:641px){
   /* iPad: más tapas por fila, filtros en una línea que se desliza, y tapa a un lado con las canciones al otro */
@@ -400,7 +399,7 @@ header>div:first-child{white-space:nowrap}
       <form id="scE" hidden><textarea id="scI" maxlength="300" enterkeyhint="done" placeholder="Ej.: buenísimo, pero no para la mañana" aria-label="Nota"></textarea><button>Guardar nota</button></form></div>
     <div id="tNow" role="group" aria-label="Etiquetas"></div>
     <div id="tEd" hidden><div id="tSug" role="group" aria-label="Etiquetas ya usadas"></div><form id="tF"><input id="tI" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Ej.: Para el auto" aria-label="Nueva etiqueta"><button>Agregar</button></form></div>
-    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aSave">Agregar a Álbumes</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><a id="aAm" target="_blank" rel="noopener"></a></div></div>
+    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aSave">Agregar a Álbumes</button><button id="aRm" hidden>Quitar de la biblioteca</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><a id="aAm" target="_blank" rel="noopener"></a></div></div>
     <div id="aB"><p class="txt" id="aRs"></p><p class="txt" id="aPo"></p><p id="cl" hidden></p>
       <div id="cri"><h4>Qué dijo la crítica</h4><div id="pm"></div><p class="txt" id="cR"></p><blockquote id="cQ"></blockquote><div id="md"></div><p id="aFu"></p></div>
       <div id="aLb" hidden><h4>Canciones</h4><ol id="aL"></ol></div></div></div>
@@ -409,6 +408,7 @@ header>div:first-child{white-space:nowrap}
 </section>
 <dialog id="devs" class="box" aria-labelledby="dT"><button class="close" id="dX" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg></button>
   <h2 id="dT"></h2><p id="dP"></p><div class="list" id="dL"></div><div class="acts"><button id="dRe">Buscar de nuevo</button></div></dialog>
+<dialog id="rm" class="box" aria-labelledby="rT" aria-describedby="rP"><h2 id="rT"></h2><p id="rP"></p><div class="acts"><button id="rNo" autofocus>Cancelar</button><button id="rGo" class="danger">Quitar</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 "use strict";
@@ -429,13 +429,13 @@ let weeks = [], discs = [], shown = [], current = null, isOpen = false, np = nul
    a la planilla, y lo guardado en el equipo es solo una copia. */
 let pend = store.get("dq") || {}; const added = new Map(), savePend = () => store.set("dq", pend);
 let rows = {}, cloudErr = "", busy = false, st, lib = new Map(), libKey = new Map();
-const KEEP = {puntaje:"rates", nota:"rates", escuchado:"heard"}, boxOf = c => KEEP[c] || (c.startsWith("etiqueta:") ? "tags" : c.startsWith("veces:") ? "plays" : "");
+const KEEP = {puntaje:"rates", nota:"rates", escuchado:"heard", quitado:"out"}, boxOf = c => KEEP[c] || (c.startsWith("etiqueta:") ? "tags" : c.startsWith("veces:") ? "plays" : "");
 const keyIn = (id,c) => c === "escuchado" ? id : id + "|" + c.replace(/^etiqueta:/,"");
 function readLib(){ lib = new Map(); libKey = new Map(); for(const a of (store.get("lib") || {}).a || []){ lib.set(a.id, a); libKey.set(plain(baseTitle(a.name)) + "|" + plain(a.artist.split(", ")[0]), a.id); } for(const [id,a] of added) lib.set(id, a); }
 const mine = d => lib.has(d.id) ? d.id : libKey.get(plain(baseTitle(d.nombre)) + "|" + plain(d.artista.split(", ")[0])) || "";   // puede estar guardada otra edición
 const idOf = d => "al:" + (mine(d) || d.id);
 let snap = {};
-function takeSnap(){ snap = {rates:store.get("rates") || {}, tags:store.get("tags") || {}, heard:store.get("heard") || {}, plays:store.get("plays") || {}, dq:pend}; }
+function takeSnap(){ snap = {rates:store.get("rates") || {}, tags:store.get("tags") || {}, heard:store.get("heard") || {}, plays:store.get("plays") || {}, out:store.get("out") || {}, dq:pend}; }
 function entry(id, c){ return [snap[boxOf(c)][keyIn(id,c)], rows[id + "|" + c], snap.dq[id + "|" + c]].filter(Boolean).sort((a,b) => b.t - a.t)[0]; }
 function val(d, c){ const e = [...new Set(["al:" + d.id, idOf(d)])].map(i => entry(i,c)).filter(Boolean).sort((a,b) => b.t - a.t)[0]; return e ? e.v : ""; }
 const starsOf = d => { const v = val(d,"puntaje"); return /^[1-5]$/.test(v) ? +v : 0; };
@@ -526,7 +526,22 @@ function save(d){   // agrega el disco a la biblioteca de Spotify, que es lo que
   })().finally(() => { saving.delete(d.id); if(current === d && isOpen) showSave(); });
   saving.set(d.id, p); if(current === d) showSave(); return p;
 }
-function showSave(){ const b = $("aSave"), go = saving.has(current.id), has = !!mine(current); b.disabled = go || has; b.textContent = go ? "Agregando…" : has ? "En Álbumes ✓" : "Agregar a Álbumes"; }
+function showSave(){ const b = $("aSave"), go = saving.has(current.id), has = !!mine(current); b.disabled = go || has; b.textContent = go ? "Agregando…" : has ? "En Álbumes ✓" : "Agregar a Álbumes"; $("aRm").hidden = go || !has; }
+/* Quitar: sale de la biblioteca de Spotify, igual que en Álbumes. El puntaje, la nota y las etiquetas quedan. La marca "quitado" evita que puntuarlo
+   después lo vuelva a agregar; se borra al tocar "Agregar a Álbumes". */
+const isOut = d => !!val(d,"quitado"), autoSave = d => { if(!isOut(d)) save(d); };
+let rmD = null, rmBusy = false;
+function askRm(d){ const e = lib.get(mine(d)); if(!e) return; rmD = d; $("rT").textContent = "¿Quitar “" + (e.name || d.nombre) + "”?"; $("rP").textContent = "Se quita de tu biblioteca de Spotify y de Álbumes. Tu puntaje, tu nota y tus etiquetas se conservan, y el disco sigue en Descubrir."; $("rGo").textContent = "Quitar"; $("rGo").disabled = $("rNo").disabled = false; if(!$("rm").open) $("rm").showModal(); $("rNo").focus(); }
+async function removeD(){
+  const d = rmD, id = mine(d); if(rmBusy) return; if(!id) return $("rm").close(); const no = m => { $("rm").close(); toast(m); };
+  if(!store.get("tok")) return no("Para quitar discos hay que conectar Spotify en Álbumes."); if(!(store.get("tok").s || "").split(" ").includes("user-library-modify")) return no("Para quitar discos falta un permiso de Spotify. Se da una sola vez en Álbumes, con el botón + de arriba.");
+  rmBusy = $("rGo").disabled = $("rNo").disabled = true; $("rGo").textContent = "Quitando…";
+  try{ await api("/me/library?uris=" + encodeURIComponent("spotify:album:" + id), {method:"DELETE"}); }catch(e){ rmBusy = false; return no("No se pudo quitar “" + d.nombre + "”: " + e.message); }
+  if(id !== d.id) for(const c of ["puntaje","nota",...tagsOf(d).map(x => TAG + x[0])]){ const v = val(d,c); if(v) put("al:" + d.id, c, v, label(d)); }   // estaba guardada otra edición: los datos pasan a la de Descubrir
+  added.delete(id); const l = store.get("lib"); if(l){ const a = l.a.filter(x => x.id !== id); if(!store.set("lib", {t:l.t, a})) store.set("lib", {t:0, a}); }
+  readLib(); put("al:" + d.id, "quitado", new Date().toISOString(), label(d)); rmBusy = false; $("rm").close(); refresh(); if(isOpen && current === d) $("aSave").focus({preventScroll:true});
+  toast(mine(d) ? "Se quitó una edición de “" + d.nombre + "”. Tienes otra guardada." : "“" + d.nombre + "” ya no está en Álbumes." + (starsOf(d) ? "" : " Si le pones estrellas, Claude sabe qué no te gustó."));
+}
 
 /* ---------- muro ---------- */
 const recs = () => [...$("wall").querySelectorAll(".rec")], recOf = d => recs().find(b => b.dataset.id === d.id), secOf = d => (SEC[d.sec] || [d.sec])[0];
@@ -579,14 +594,14 @@ function paint(all){   // fondo: color principal de la tapa; artista: el primer 
 }
 function showRate(){ const n = starsOf(current), note = val(current,"nota"), ed = !$("scE").hidden; [...$("scS").children].forEach((b,i) => { b.classList.toggle("f", i < n); b.setAttribute("aria-pressed", i + 1 === n); b.title = i + 1 === n ? "Quitar puntaje" : (i + 1) + (i ? " estrellas" : " estrella"); });
   $("scP").textContent = note; $("scP").hidden = ed || !note; $("scB").textContent = ed ? "Cancelar" : note ? "Editar nota" : "Agregar nota"; $("scB").setAttribute("aria-expanded", ed); }
-function setStars(n){ const v = starsOf(current) === n ? 0 : n; put(idOf(current), "puntaje", v ? String(v) : "", label(current)); if(v) save(current); refresh(); }
-function keepNote(){ if($("scE").hidden || !current) return; const v = $("scI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== val(current,"nota")){ put(idOf(current), "nota", v, label(current)); if(v) save(current); } }
+function setStars(n){ const v = starsOf(current) === n ? 0 : n; put(idOf(current), "puntaje", v ? String(v) : "", label(current)); if(v) autoSave(current); refresh(); }
+function keepNote(){ if($("scE").hidden || !current) return; const v = $("scI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== val(current,"nota")){ put(idOf(current), "nota", v, label(current)); if(v) autoSave(current); } }
 function editNote(saveIt){ const open = $("scE").hidden; if(!open && saveIt) keepNote(); $("scE").hidden = !open; if(open) $("scI").value = val(current,"nota"); showRate(); (open ? $("scI") : $("scB")).focus({preventScroll:!open}); }
 /* Etiquetas: las mismas de Álbumes. "Ya lo conocía" va aparte porque es un dato para Claude y no agrega el disco. */
 const TAG = "etiqueta:", KNOWN = "ya lo conocia", tagKey = t => norm(t).replace(/\s+/g," ").trim(), byName = (a,b) => a.localeCompare(b,"es",{numeric:true});
 function allTags(){ const out = []; for(const [k,e] of Object.entries(snap.tags)){ const i = k.indexOf("|"); out.push([k.slice(0,i), k.slice(i+1), e]); } for(const o of [rows, snap.dq]) for(const [k,e] of Object.entries(o)){ const i = k.indexOf("|"), c = k.slice(i+1); if(c.startsWith(TAG)) out.push([k.slice(0,i), c.slice(TAG.length), e]); } return out; }
 function tagsOf(d){ const ids = ["al:" + d.id, idOf(d)], m = new Map(); for(const [id,k,e] of allTags()) if(ids.includes(id) && k !== KNOWN && (!m.has(k) || e.t > m.get(k).t)) m.set(k, e); return [...m].filter(([,e]) => e.v).map(([k,e]) => [k, e.v]).sort((a,b) => byName(a[1],b[1])); }
-function setTag(name, on){ name = name.replace(/\s+/g," ").trim().replace(/^'/,"’"); const k = tagKey(name); if(!k) return; put(idOf(current), TAG + k, on ? name : "", label(current)); if(on && k !== KNOWN) save(current); showTags(); }
+function setTag(name, on){ name = name.replace(/\s+/g," ").trim().replace(/^'/,"’"); const k = tagKey(name); if(!k) return; put(idOf(current), TAG + k, on ? name : "", label(current)); if(on && k !== KNOWN) autoSave(current); showTags(); }
 function showTags(){
   const ed = !$("tEd").hidden, now = tagsOf(current), have = new Set(now.map(x => x[0])), known = !!val(current, TAG + KNOWN), X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
   const more = el("button",null, ed ? "Listo" : now.length ? "Agregar otra" : "Agregar etiqueta"); more.id = "tBtn"; more.setAttribute("aria-expanded", ed); more.setAttribute("aria-controls","tEd"); more.onclick = () => { $("tEd").hidden = !$("tEd").hidden; $("tI").value = ""; showTags(); $("tBtn").focus({preventScroll:true}); };
@@ -621,7 +636,7 @@ const small = matchMedia("(max-width:640px),(any-pointer:coarse)"), putX = () =>
 for(let n = 1; n <= 5; n++){ const b = el("button"); b.type = "button"; b.setAttribute("aria-label", n + (n === 1 ? " estrella" : " estrellas")); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800 14.850 8.600 21.200 9.500 16.600 14 17.700 20.300 12 17.300 6.300 20.300 7.400 14 2.800 9.500 9.150 8.600z"/></svg>'; b.onclick = () => setStars(n); $("scS").append(b); }
 $("scB").onclick = () => editNote(false); $("scE").onsubmit = e => { e.preventDefault(); editNote(true); }; $("scI").onkeydown = e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); editNote(true); } };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; const d = discs.find(x => x.id === b.dataset.id); isOpen && current === d ? closeAlbum() : openAlbum(d); };
-$("aX").onclick = closeAlbum; $("aPlay").onclick = () => play(current); $("aSave").onclick = () => save(current); $("tF").onsubmit = e => { e.preventDefault(); setTag($("tI").value, true); $("tI").value = ""; $("tI").focus({preventScroll:true}); }; $("dX").onclick = () => $("devs").close();
+$("aX").onclick = closeAlbum; $("aPlay").onclick = () => play(current); $("aSave").onclick = () => { if(isOut(current)) put("al:" + current.id, "quitado", "", label(current)); save(current); }; $("aRm").onclick = () => askRm(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = removeD; $("rm").oncancel = e => { if(rmBusy) e.preventDefault(); }; $("tF").onsubmit = e => { e.preventDefault(); setTag($("tI").value, true); $("tI").value = ""; $("tI").focus({preventScroll:true}); }; $("dX").onclick = () => $("devs").close();
 for(const i of ["prev","pp","next"]) $(i).onclick = () => control(i); $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, d = discs.find(x => x.id === id); d ? openAlbum(d) : toast("Este álbum no está en Descubrir."); };
 for(const i of ["sW","sS","sG","sR"]) $(i).onchange = render; $("q").oninput = render; $("clr").onclick = () => { $("sW").value = weeks[0].id; $("sS").value = $("sG").value = $("sR").value = $("q").value = ""; render(); };
 $("rand").onclick = () => { const l = shown.filter(d => d !== current && !starsOf(d)), m = l.length ? l : shown.filter(d => d !== current); if(m.length) openAlbum(m[Math.floor(Math.random() * m.length)]); };
@@ -656,7 +671,7 @@ async function sendPed(){
 }
 $("pB").onclick = sendPed; $("pI").value = store.get("ped") || ""; $("pI").oninput = () => { store.set("ped", $("pI").value); $("pS").textContent = ""; showPed(); };
 document.addEventListener("click", e => { if($("more").open && !$("more").contains(e.target)) $("more").open = false; });
-document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("devs").open){ if($("more").open) $("more").open = false; else closeAlbum(); } });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && !document.querySelector("dialog[open]")){ if($("more").open) $("more").open = false; else closeAlbum(); } });
 addEventListener("resize", () => { if(isOpen) place(); }); addEventListener("online", sync); addEventListener("storage", e => { if(e.key && e.key.startsWith("alb.")){ readLib(); takeSnap(); refresh(); } });
 const back = () => { readLib(); takeSnap(); refresh(); sync(); poll(); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden"){ keepNote(); } else back(); }); addEventListener("pagehide", () => { keepNote(); }); addEventListener("pageshow", e => { if(e.persisted) back(); });
