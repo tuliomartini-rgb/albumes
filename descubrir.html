@@ -601,7 +601,7 @@ const back = () => { readLib(); takeSnap(); refresh(); sync(); poll(); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden"){ keepNote(); keepPed(); } else back(); }); addEventListener("pagehide", () => { keepNote(); keepPed(); }); addEventListener("pageshow", e => { if(e.persisted) back(); });
 (async () => {
   readLib(); takeSnap();
-  try{ const j = await (await fetch("descubrir.json", {cache:"no-cache"})).json(); weeks = [...j.semanas].sort((a,b) => b.id.localeCompare(a.id)); discs = weeks.flatMap(w => w.discos.map(d => ({...d, w:w.id, g:(d.genero || "").split(/,\s*/).filter(Boolean)}))); }
+  try{ const j = await (await fetch("descubrir.json", {cache:"no-cache"})).json(); weeks = [...j.semanas].sort((a,b) => b.id.localeCompare(a.id)); discs = weeks.flatMap(w => w.discos.map(d => ({...d, w:w.id, g:(d.genero || "").split(/,\s*/).filter(Boolean).map(g => g[0].toUpperCase() + g.slice(1))}))); }
   catch{ $("sP").textContent = "No se pudieron cargar los discos. Revisar internet y volver a abrir la página."; return; }
   $("sW").replaceChildren(...weeks.map(w => new Option(w.nombre, w.id)), new Option("Todas las semanas","")); if(weeks[0]) $("sW").value = weeks[0].id;
   opts($("sS"), "Sección", Object.entries(SEC).map(([k,v]) => [k,v[0]]).filter(([k]) => discs.some(d => d.sec === k)), ""); opts($("sG"), "Género", [...new Set(discs.flatMap(d => d.g))].sort((a,b) => a.localeCompare(b)).map(g => [g,g]), "");
