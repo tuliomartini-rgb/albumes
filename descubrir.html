@@ -357,7 +357,7 @@ header>div:first-child{white-space:nowrap}
 #cri blockquote{margin:14px 0;font-size:20px;line-height:1.3;max-width:34ch;text-wrap:balance}#cri cite{display:block;font-style:normal;font-size:14px;margin-top:4px}#cri cite a{text-underline-offset:3px}
 #md{display:flex;flex-wrap:wrap;gap:8px}#md>*{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 14px;border:1px solid color-mix(in srgb,var(--on) 55%,transparent);border-radius:18px;font-size:14px;text-decoration:none}#md a:hover{border-color:var(--on)}#md b{white-space:nowrap}
 #aFu{margin-top:12px;font-size:13px}#aLb{margin-top:18px}#aB{margin-top:14px}
-#tNow button[aria-pressed=true]{background:var(--on);color:var(--cover);font-weight:600}
+#album #tNow #tBtn{border-color:transparent;padding:0;text-decoration:underline;text-underline-offset:3px}#aSave:disabled{opacity:.75;border-style:dashed}#tNow button[aria-pressed=true]{background:var(--on);color:var(--cover);font-weight:600}
 #cl{margin-top:10px;padding:10px 12px;border:1px solid var(--on);border-radius:10px;white-space:pre-wrap;max-width:68ch}
 #ped{background:var(--band);color:var(--onband);padding:28px var(--pad) 32px;margin-top:12px}#ped h2{font-size:22px;letter-spacing:-.015em}#ped p{margin:4px 0 12px;max-width:62ch}
 #ped textarea{display:block;width:100%;max-width:680px;min-height:84px;padding:11px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:0;border-radius:8px;resize:vertical}#ped small{display:block;margin-top:8px;font-size:14px;min-height:1.4em}
@@ -398,8 +398,9 @@ header>div:first-child{white-space:nowrap}
     <div id="rate"><div id="scL"><div id="scS" role="group" aria-label="Tu puntaje"></div><button id="scB" aria-expanded="false" aria-controls="scE"></button></div>
       <p id="scP" hidden></p>
       <form id="scE" hidden><textarea id="scI" maxlength="300" enterkeyhint="done" placeholder="Ej.: buenísimo, pero no para la mañana" aria-label="Nota"></textarea><button>Guardar nota</button></form></div>
-    <div id="tNow" role="group" aria-label="Marcas"></div>
-    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aSave">Guardar en Álbumes</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><a id="aAm" target="_blank" rel="noopener"></a></div></div>
+    <div id="tNow" role="group" aria-label="Etiquetas"></div>
+    <div id="tEd" hidden><div id="tSug" role="group" aria-label="Etiquetas ya usadas"></div><form id="tF"><input id="tI" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Ej.: Para el auto" aria-label="Nueva etiqueta"><button>Agregar</button></form></div>
+    <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aSave">Agregar a Álbumes</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><a id="aAm" target="_blank" rel="noopener"></a></div></div>
     <div id="aB"><p class="txt" id="aRs"></p><p class="txt" id="aPo"></p><p id="cl" hidden></p>
       <div id="cri"><h4>Qué dijo la crítica</h4><div id="pm"></div><p class="txt" id="cR"></p><blockquote id="cQ"></blockquote><div id="md"></div><p id="aFu"></p></div>
       <div id="aLb" hidden><h4>Canciones</h4><ol id="aL"></ol></div></div></div>
@@ -415,7 +416,7 @@ header>div:first-child{white-space:nowrap}
    de la planilla que Álbumes. Esta página nunca reemplaza lo guardado por Álbumes: cambia de a un dato por vez. */
 const CLIENT_ID = "1008de46f7344651a9aef134c69b3dcb", API = "https://api.spotify.com/v1";
 const $ = id => document.getElementById(id), PLAY = "M6 3.500 21 12 6 20.500z", PAUSE = "M5 4h5v16H5zM14 4h5v16h-5z";
-const store = { get(k){ try{ const v = localStorage.getItem("alb." + k); return v ? JSON.parse(v) : null; }catch{ return null; } }, set(k,v){ try{ localStorage.setItem("alb." + k, JSON.stringify(v)); }catch{} } };
+const store = { get(k){ try{ const v = localStorage.getItem("alb." + k); return v ? JSON.parse(v) : null; }catch{ return null; } }, set(k,v){ try{ localStorage.setItem("alb." + k, JSON.stringify(v)); return true; }catch{ return false; } } };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
 const web = u => /^https:\/\//.test(u || "") ? u : "", norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(), plain = s => norm(s).replace(/&/g," and ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const baseTitle = s => s.replace(/\s*[([][^)\]]*(remaster|deluxe|edition|edici[oó]n|expanded|version|versi[oó]n|anniversary|aniversario|bonus|reissue)[^)\]]*[)\]]/gi,"").trim() || s;
@@ -423,39 +424,42 @@ let tt; function toast(m){ const t = $("toast"); (document.querySelector("dialog
 const SEC = {anio:["Lo mejor de este año",""], cinco:["Lo mejor de los últimos 5 años",""], antiguo:["Antiguos",""], fuera:["Fuera de tu zona",""]};
 let weeks = [], discs = [], shown = [], current = null, isOpen = false, np = null, npAt = 0;
 
-/* ---------- datos compartidos con Álbumes ---------- */
+/* ---------- datos compartidos con Álbumes ----------
+   El espacio del navegador puede estar lleno (lo ocupa Álbumes con su biblioteca). Por eso los cambios pendientes viven en memoria, se suben enseguida
+   a la planilla, y lo guardado en el equipo es solo una copia. */
+let pend = store.get("dq") || {}; const added = new Map(), savePend = () => store.set("dq", pend);
 let rows = {}, cloudErr = "", busy = false, st, lib = new Map(), libKey = new Map();
 const KEEP = {puntaje:"rates", nota:"rates", escuchado:"heard"}, boxOf = c => KEEP[c] || (c.startsWith("etiqueta:") ? "tags" : c.startsWith("veces:") ? "plays" : "");
 const keyIn = (id,c) => c === "escuchado" ? id : id + "|" + c.replace(/^etiqueta:/,"");
-function readLib(){ lib = new Map(); libKey = new Map(); for(const a of (store.get("lib") || {}).a || []){ lib.set(a.id, a); libKey.set(plain(baseTitle(a.name)) + "|" + plain(a.artist.split(", ")[0]), a.id); } }
+function readLib(){ lib = new Map(); libKey = new Map(); for(const a of (store.get("lib") || {}).a || []){ lib.set(a.id, a); libKey.set(plain(baseTitle(a.name)) + "|" + plain(a.artist.split(", ")[0]), a.id); } for(const [id,a] of added) lib.set(id, a); }
 const mine = d => lib.has(d.id) ? d.id : libKey.get(plain(baseTitle(d.nombre)) + "|" + plain(d.artista.split(", ")[0])) || "";   // puede estar guardada otra edición
 const idOf = d => "al:" + (mine(d) || d.id);
 let snap = {};
-function takeSnap(){ snap = {rates:store.get("rates") || {}, tags:store.get("tags") || {}, heard:store.get("heard") || {}, plays:store.get("plays") || {}, dq:store.get("dq") || {}}; }
+function takeSnap(){ snap = {rates:store.get("rates") || {}, tags:store.get("tags") || {}, heard:store.get("heard") || {}, plays:store.get("plays") || {}, dq:pend}; }
 function entry(id, c){ return [snap[boxOf(c)][keyIn(id,c)], rows[id + "|" + c], snap.dq[id + "|" + c]].filter(Boolean).sort((a,b) => b.t - a.t)[0]; }
 function val(d, c){ const e = [...new Set(["al:" + d.id, idOf(d)])].map(i => entry(i,c)).filter(Boolean).sort((a,b) => b.t - a.t)[0]; return e ? e.v : ""; }
 const starsOf = d => { const v = val(d,"puntaje"); return /^[1-5]$/.test(v) ? +v : 0; };
 function put(id, c, v, name){
   takeSnap(); const old = entry(id,c), t = Math.max(Date.now(), old ? old.t + 1 : 0), k = id + "|" + c;
-  const dq = store.get("dq") || {}; dq[k] = {v, t, n:name}; store.set("dq", dq);
-  const b = boxOf(c), o = store.get(b) || {}; o[keyIn(id,c)] = {v, t}; store.set(b, o); takeSnap(); clearTimeout(st); st = setTimeout(sync, 900);
+  pend[k] = {v, t, n:name}; const kept = savePend(); if(!kept && !store.get("cloud")) toast("El navegador no tiene espacio para guardar esto. Conecta la planilla en Álbumes, Más, Sincronizar equipos.");
+  const b = boxOf(c), o = store.get(b) || {}; o[keyIn(id,c)] = {v, t}; store.set(b, o); takeSnap(); clearTimeout(st); st = setTimeout(sync, 150);
 }
 const label = d => d.nombre + " (" + d.artista + ")";
 async function sync(){
   const cloud = store.get("cloud"); if(!cloud){ showCloud(); return; }
-  if(busy){ clearTimeout(st); st = setTimeout(sync, 1500); return; }
+  if(busy){ clearTimeout(st); st = setTimeout(sync, 400); return; }
   busy = true; cloudErr = "";
   try{
-    const sent = store.get("dq") || {}, cambios = Object.entries(sent).map(([k,e]) => { const i = k.indexOf("|"); return {id:k.slice(0,i), campo:k.slice(i+1), valor:e.v, nombre:e.n || "", t:e.t}; });
-    let j; try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, cambios})})).json(); }catch{ throw new Error("Sin conexión con la planilla: se guarda en este equipo y se sube después."); }
+    const sent = {...pend}, cambios = Object.entries(sent).map(([k,e]) => { const i = k.indexOf("|"); return {id:k.slice(0,i), campo:k.slice(i+1), valor:e.v, nombre:e.n || "", t:e.t}; });
+    let j; try{ j = await (await fetch(cloud.u, {method:"POST", keepalive:cambios.length < 60, body:JSON.stringify({clave:cloud.k, cambios})})).json(); }catch{ throw new Error("Sin conexión con la planilla: se guarda en este equipo y se sube después."); }
     if(j.error) throw new Error("La planilla respondió con un error: " + j.error);
     rows = {}; for(const f of j.filas) if(boxOf(f.campo)) rows[f.id + "|" + f.campo] = {v:String(f.valor).trim(), t:f.t};
-    const dq = store.get("dq") || {}; for(const k in sent) if(dq[k] && dq[k].t === sent[k].t) delete dq[k]; store.set("dq", dq);
+    for(const k in sent) if(pend[k] && pend[k].t === sent[k].t) delete pend[k]; savePend();
   }catch(e){ cloudErr = e.message; }
   busy = false; takeSnap(); showCloud(); refresh();
 }
 function showCloud(){ const c = store.get("cloud"); $("cDot").textContent = !c ? "" : cloudErr ? "Error" : "Activo";
-  const w = Object.keys(store.get("dq") || {}).some(k => k.startsWith("al:descubrir|")), v = (entry("al:descubrir","nota") || {}).v;
+  const w = Object.keys(pend).some(k => k.startsWith("al:descubrir|")), v = (entry("al:descubrir","nota") || {}).v;
   $("pS").textContent = !v ? "" : !c ? "Guardado solo en este equipo. Para que Claude lo lea, conecta la planilla en Álbumes, Más, Sincronizar equipos." : cloudErr ? cloudErr : w ? "Guardando…" : "Guardado. Claude lo lee al preparar la próxima semana."; }
 
 /* ---------- Spotify: usa la sesión de Álbumes ---------- */
@@ -496,15 +500,21 @@ let asked = 0; function tick(){ if(!np || !np.item) return; const ms = (np.progr
 setInterval(tick, 1000);
 async function control(w){ try{ if(w === "pp"){ await api("/me/player/" + (np.is_playing ? "pause" : "play"), {method:"PUT"}); np.progress_ms = (np.progress_ms || 0) + (np.is_playing ? Date.now() - npAt : 0); npAt = Date.now(); np.is_playing = !np.is_playing; showNow(); } else await api("/me/player/" + (w === "next" ? "next" : "previous"), {method:"POST"}); setTimeout(poll, 700); }catch(e){ e.status === 404 ? toast("Spotify ya no está activo. Elegir un álbum para empezar de nuevo.") : fail(e); } }
 const slim = a => { const im = w => { const s = [...a.images].sort((x,y) => x.width - y.width); return (s.find(i => i.width >= w) || s[s.length-1] || {}).url || ""; }; return {id:a.id, ids:a.artists.map(x => x.id), uri:a.uri, name:a.name, artist:a.artists.map(x => x.name).join(", "), date:a.release_date || "", type:a.album_type, n:a.total_tracks, s:im(300), l:im(640), link:a.external_urls.spotify}; };
-async function save(d){
-  const s = ((store.get("tok") || {}).s || "").split(" "); if(!store.get("tok")) return toast("Conecta Spotify desde Álbumes para guardar discos.");
-  if(!s.includes("user-library-modify")) return toast("Falta un permiso de Spotify. Se da una sola vez en Álbumes, con el botón + de arriba.");
-  const b = $("aSave"); b.disabled = true;
-  try{ const x = {...slim(await api("/albums/" + d.id)), added:new Date().toISOString()}; await api("/me/library?uris=" + encodeURIComponent("spotify:album:" + d.id), {method:"PUT"});
-    const l = store.get("lib"); if(l) store.set("lib", {t:l.t, a:[x, ...l.a.filter(y => y.id !== x.id)]}); readLib(); toast("“" + d.nombre + "” ya está en Álbumes."); }catch(e){ fail(e); }
-  b.disabled = false; if(current === d) showSave();
+let saving = new Map();
+function save(d){   // agrega el disco a la biblioteca de Spotify, que es lo que muestra Álbumes
+  if(mine(d)) return Promise.resolve(); if(saving.has(d.id)) return saving.get(d.id);
+  const p = (async () => {
+    if(!store.get("tok")) return toast("Tu puntaje se guarda, pero para agregar el disco hay que conectar Spotify en Álbumes.");
+    if(!(store.get("tok").s || "").split(" ").includes("user-library-modify")) return toast("Para agregar discos falta un permiso de Spotify. Se da una sola vez en Álbumes, con el botón + de arriba.");
+    try{ await api("/me/library?uris=" + encodeURIComponent("spotify:album:" + d.id), {method:"PUT"}); }catch(e){ return toast("No se pudo agregar “" + d.nombre + "” a Álbumes: " + e.message); }
+    let x = null; try{ x = {...slim(await api("/albums/" + d.id)), added:new Date().toISOString()}; }catch{}
+    added.set(d.id, x || {id:d.id, name:d.nombre, artist:d.artista}); const l = store.get("lib");
+    if(l && !(x && store.set("lib", {t:l.t, a:[x, ...l.a.filter(y => y.id !== d.id)]}))) store.set("lib", {t:0, a:l.a});   // sin espacio: con t en 0, Álbumes vuelve a leer la biblioteca al abrirse
+    readLib(); toast("“" + d.nombre + "” se agregó a Álbumes.");
+  })().finally(() => { saving.delete(d.id); if(current === d && isOpen) showSave(); });
+  saving.set(d.id, p); if(current === d) showSave(); return p;
 }
-function showSave(){ const m = mine(current); $("aSave").hidden = !!m; }
+function showSave(){ const b = $("aSave"), go = saving.has(current.id), has = !!mine(current); b.disabled = go || has; b.textContent = go ? "Agregando…" : has ? "En Álbumes ✓" : "Agregar a Álbumes"; }
 
 /* ---------- muro ---------- */
 const recs = () => [...$("wall").querySelectorAll(".rec")], recOf = d => recs().find(b => b.dataset.id === d.id), secOf = d => (SEC[d.sec] || [d.sec])[0];
@@ -557,17 +567,29 @@ function paint(all){   // fondo: color principal de la tapa; artista: el primer 
 }
 function showRate(){ const n = starsOf(current), note = val(current,"nota"), ed = !$("scE").hidden; [...$("scS").children].forEach((b,i) => { b.classList.toggle("f", i < n); b.setAttribute("aria-pressed", i + 1 === n); b.title = i + 1 === n ? "Quitar puntaje" : (i + 1) + (i ? " estrellas" : " estrella"); });
   $("scP").textContent = note; $("scP").hidden = ed || !note; $("scB").textContent = ed ? "Cancelar" : note ? "Editar nota" : "Agregar nota"; $("scB").setAttribute("aria-expanded", ed); }
-function setStars(n){ const v = starsOf(current) === n ? 0 : n; put(idOf(current), "puntaje", v ? String(v) : "", label(current)); refresh(); }
-function keepNote(){ if($("scE").hidden || !current) return; const v = $("scI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== val(current,"nota")) put(idOf(current), "nota", v, label(current)); }
+function setStars(n){ const v = starsOf(current) === n ? 0 : n; put(idOf(current), "puntaje", v ? String(v) : "", label(current)); if(v) save(current); refresh(); }
+function keepNote(){ if($("scE").hidden || !current) return; const v = $("scI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== val(current,"nota")){ put(idOf(current), "nota", v, label(current)); if(v) save(current); } }
 function editNote(saveIt){ const open = $("scE").hidden; if(!open && saveIt) keepNote(); $("scE").hidden = !open; if(open) $("scI").value = val(current,"nota"); showRate(); (open ? $("scI") : $("scB")).focus({preventScroll:!open}); }
-const MARKS = ["A escuchar","Ya lo conocía"];
-function showTags(){ $("tNow").replaceChildren(...MARKS.map(n => { const c = "etiqueta:" + norm(n), on = !!val(current,c), b = el("button",null,n); b.setAttribute("aria-pressed", on); b.onclick = () => { put(idOf(current), c, on ? "" : n, label(current)); showTags(); [...$("tNow").children].find(x => x.textContent === n).focus({preventScroll:true}); }; return b; })); }
+/* Etiquetas: las mismas de Álbumes. "Ya lo conocía" va aparte porque es un dato para Claude y no agrega el disco. */
+const TAG = "etiqueta:", KNOWN = "ya lo conocia", tagKey = t => norm(t).replace(/\s+/g," ").trim(), byName = (a,b) => a.localeCompare(b,"es",{numeric:true});
+function allTags(){ const out = []; for(const [k,e] of Object.entries(snap.tags)){ const i = k.indexOf("|"); out.push([k.slice(0,i), k.slice(i+1), e]); } for(const o of [rows, snap.dq]) for(const [k,e] of Object.entries(o)){ const i = k.indexOf("|"), c = k.slice(i+1); if(c.startsWith(TAG)) out.push([k.slice(0,i), c.slice(TAG.length), e]); } return out; }
+function tagsOf(d){ const ids = ["al:" + d.id, idOf(d)], m = new Map(); for(const [id,k,e] of allTags()) if(ids.includes(id) && k !== KNOWN && (!m.has(k) || e.t > m.get(k).t)) m.set(k, e); return [...m].filter(([,e]) => e.v).map(([k,e]) => [k, e.v]).sort((a,b) => byName(a[1],b[1])); }
+function setTag(name, on){ name = name.replace(/\s+/g," ").trim().replace(/^'/,"’"); const k = tagKey(name); if(!k) return; put(idOf(current), TAG + k, on ? name : "", label(current)); if(on && k !== KNOWN) save(current); showTags(); }
+function showTags(){
+  const ed = !$("tEd").hidden, now = tagsOf(current), have = new Set(now.map(x => x[0])), known = !!val(current, TAG + KNOWN), X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
+  const more = el("button",null, ed ? "Listo" : now.length ? "Agregar otra" : "Agregar etiqueta"); more.id = "tBtn"; more.setAttribute("aria-expanded", ed); more.setAttribute("aria-controls","tEd"); more.onclick = () => { $("tEd").hidden = !$("tEd").hidden; $("tI").value = ""; showTags(); $("tBtn").focus({preventScroll:true}); };
+  const kn = el("button",null,"Ya lo conocía"); kn.id = "yaC"; kn.setAttribute("aria-pressed", known); kn.onclick = () => { setTag("Ya lo conocía", !known); $("yaC").focus({preventScroll:true}); };
+  $("tNow").replaceChildren(...now.map(([k,n]) => { const b = el("button","t",n); b.insertAdjacentHTML("beforeend", X); b.title = "Quitar etiqueta"; b.setAttribute("aria-label","Quitar etiqueta " + n); b.onclick = () => { put(idOf(current), TAG + k, "", label(current)); showTags(); $("tBtn").focus({preventScroll:true}); }; return b; }), more, kn);
+  const names = new Map(); for(const [,k,e] of allTags().sort((a,b) => a[2].t - b[2].t)) if(e.v) names.set(k, e.v); if(!names.has("a escuchar")) names.set("a escuchar","A escuchar");
+  const rest = [...names].filter(([k]) => !have.has(k) && k !== KNOWN).map(x => x[1]).sort(byName);
+  $("tSug").replaceChildren(...rest.map(n => { const b = el("button",null,"+ " + n); b.type = "button"; b.setAttribute("aria-label","Agregar etiqueta " + n); b.onclick = () => { setTag(n, true); $("tBtn").focus({preventScroll:true}); }; return b; }));
+}
 const tracks = new Map();
 async function showTracks(d){ $("aLb").hidden = true; if(!store.get("tok")) return; try{ if(!tracks.has(d.id)) tracks.set(d.id, (await api("/albums/" + d.id)).tracks.items.map(t => [t.name, t.duration_ms])); if(current !== d) return;
   const l = tracks.get(d.id), mm = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000)%60).padStart(2,"0"); $("aL").replaceChildren(...l.map(([n,ms],i) => { const li = el("li"); li.append(el("span",null,i+1), el("span",null,n), el("span",null,mm(ms))); return li; })); $("aLb").hidden = !l.length; }catch{} }
 function openAlbum(d){
   keepNote(); current = d; const c = d.critica || {}, p = c.promedio, link = (u,t) => { const a = el(web(u) ? "a" : "span",null,t); if(web(u)){ a.href = u; a.target = "_blank"; a.rel = "noopener"; } return a; };
-  $("aT").textContent = d.nombre; $("aA").textContent = d.artista; $("aM").textContent = [d.anio, d.genero, d.min && d.min + " min"].filter(Boolean).join(", "); $("aI").src = web(d.imgG || d.img); $("scE").hidden = true;
+  $("aT").textContent = d.nombre; $("aA").textContent = d.artista; $("aM").textContent = [d.anio, d.genero, d.min && d.min + " min"].filter(Boolean).join(", "); $("aI").src = web(d.imgG || d.img); $("scE").hidden = $("tEd").hidden = true;
   $("aRs").textContent = d.resena || ""; $("aPo").replaceChildren(el("b",null,"Por qué para ti: "), d.porque || ""); $("cl").hidden = !d.respuesta; $("cl").textContent = d.respuesta ? "Claude: " + d.respuesta : "";
   $("pm").hidden = !p; $("pm").replaceChildren(...(p ? [el("b",null,p.v), el("span",null,"de " + p.de + " en "), link(p.u,p.m)] : [])); $("cR").textContent = c.resumen || "";
   $("cQ").hidden = !c.cita; if(c.cita){ const ci = el("cite"); ci.append(link(c.cita.u, c.cita.m)); $("cQ").replaceChildren("“" + c.cita.t + "”", ci); }
@@ -587,12 +609,15 @@ const small = matchMedia("(max-width:640px),(any-pointer:coarse)"), putX = () =>
 for(let n = 1; n <= 5; n++){ const b = el("button"); b.type = "button"; b.setAttribute("aria-label", n + (n === 1 ? " estrella" : " estrellas")); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800 14.850 8.600 21.200 9.500 16.600 14 17.700 20.300 12 17.300 6.300 20.300 7.400 14 2.800 9.500 9.150 8.600z"/></svg>'; b.onclick = () => setStars(n); $("scS").append(b); }
 $("scB").onclick = () => editNote(false); $("scE").onsubmit = e => { e.preventDefault(); editNote(true); }; $("scI").onkeydown = e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); editNote(true); } };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; const d = discs.find(x => x.id === b.dataset.id); isOpen && current === d ? closeAlbum() : openAlbum(d); };
-$("aX").onclick = closeAlbum; $("aPlay").onclick = () => play(current); $("aSave").onclick = () => save(current); $("dX").onclick = () => $("devs").close();
+$("aX").onclick = closeAlbum; $("aPlay").onclick = () => play(current); $("aSave").onclick = () => save(current); $("tF").onsubmit = e => { e.preventDefault(); setTag($("tI").value, true); $("tI").value = ""; $("tI").focus({preventScroll:true}); }; $("dX").onclick = () => $("devs").close();
 for(const i of ["prev","pp","next"]) $(i).onclick = () => control(i); $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, d = discs.find(x => x.id === id); d ? openAlbum(d) : toast("Este álbum no está en Descubrir."); };
 for(const i of ["sW","sS","sG","sR"]) $(i).onchange = render; $("q").oninput = render; $("clr").onclick = () => { $("sW").value = weeks[0].id; $("sS").value = $("sG").value = $("sR").value = $("q").value = ""; render(); };
 $("rand").onclick = () => { const l = shown.filter(d => d !== current && !starsOf(d)), m = l.length ? l : shown.filter(d => d !== current); if(m.length) openAlbum(m[Math.floor(Math.random() * m.length)]); };
 $("fBare").onchange = () => { document.body.classList.toggle("bare", $("fBare").checked); if(isOpen) place(); }; $("pdO").onclick = () => { $("more").open = false; $("ped").scrollIntoView(); $("pI").focus({preventScroll:true}); };
 $("syO").onclick = async () => { if(!store.get("cloud")) return toast("La planilla se conecta en Álbumes, en Más, Sincronizar equipos."); await sync(); toast(cloudErr || "Sincronizado."); };
+/* Al volver a Álbumes, primero termina de guardar: así el puntaje y el disco ya están cuando se abre. */
+for(const a of document.querySelectorAll('a[href="./"]')) a.onclick = async e => { if(e.metaKey || e.ctrlKey || e.shiftKey) return; keepNote(); keepPed(); if(!saving.size && !(store.get("cloud") && (busy || Object.keys(pend).length))) return;
+  e.preventDefault(); toast("Guardando los cambios…"); const all = async () => { await Promise.all(saving.values()); for(let i = 0; i < 20 && !cloudErr && (busy || Object.keys(pend).length); i++){ if(!busy) await sync(); else await new Promise(r => setTimeout(r, 200)); } }; await Promise.race([all(), new Promise(r => setTimeout(r, 6000))]); location.href = "./"; };
 let pw; const keepPed = () => { const v = $("pI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== ((entry("al:descubrir","nota") || {}).v || "")){ put("al:descubrir", "nota", v, "Pedido para Claude"); showCloud(); } }; $("pI").oninput = () => { clearTimeout(pw); pw = setTimeout(keepPed, 1000); }; $("pI").onblur = keepPed;
 document.addEventListener("click", e => { if($("more").open && !$("more").contains(e.target)) $("more").open = false; });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("devs").open){ if($("more").open) $("more").open = false; else closeAlbum(); } });
