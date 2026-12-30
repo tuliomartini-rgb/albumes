@@ -360,7 +360,7 @@ header>div:first-child{white-space:nowrap}
 #album #tNow #tBtn{border-color:transparent;padding:0;text-decoration:underline;text-underline-offset:3px}#aSave:disabled{opacity:.75;border-style:dashed}#tNow button[aria-pressed=true]{background:var(--on);color:var(--cover);font-weight:600}
 #cl{margin-top:10px;padding:10px 12px;border:1px solid var(--on);border-radius:10px;white-space:pre-wrap;max-width:68ch}
 #ped{background:var(--band);color:var(--onband);padding:28px var(--pad) 32px;margin-top:12px}#ped h2{font-size:22px;letter-spacing:-.015em}#ped p{margin:4px 0 12px;max-width:62ch}
-#ped textarea{display:block;width:100%;max-width:680px;min-height:84px;padding:11px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:0;border-radius:8px;resize:vertical}#ped small{display:block;margin-top:8px;font-size:14px;min-height:1.4em}
+#ped textarea{display:block;width:100%;max-width:680px;min-height:84px;padding:11px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:0;border-radius:8px;resize:vertical}#pB{margin-top:12px;height:44px;padding:0 22px;border-radius:22px}#ped #pS{margin:10px 0 0;font-size:15px;min-height:1.4em}#ped #pV{margin:4px 0 0;font-size:14px;opacity:.85;white-space:pre-line;overflow-wrap:anywhere}
 @media (max-width:640px){header #tW,header #count,#tD,header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#md>*{min-height:44px;border-radius:22px}#sem{padding-top:12px}#sem h2{font-size:22px}}
 @media (any-pointer:coarse){#md>*{min-height:44px;border-radius:22px}}
 </style>
@@ -391,7 +391,7 @@ header>div:first-child{white-space:nowrap}
   <section id="sem"><h2 id="sT">Descubrir</h2><p id="sP">Cargando los discos…</p><p id="sN" hidden></p></section>
   <main id="wall"></main>
   <div class="note" id="empty" hidden></div>
-  <section id="ped"><h2>Pedido para Claude</h2><p>Lo que quieras para la próxima semana: más de un estilo, artistas para evitar, algo que falte.</p><textarea id="pI" maxlength="600" aria-label="Pedido para Claude" placeholder="Ej.: más post-punk y menos folk"></textarea><small id="pS" role="status"></small></section>
+  <section id="ped"><h2>Pedido para Claude</h2><p>Lo que quieras para la próxima semana: más de un estilo, artistas para evitar, algo que falte.</p><textarea id="pI" maxlength="600" aria-label="Pedido para Claude" placeholder="Ej.: más post-punk y menos folk"></textarea><button class="ctl solid" id="pB" disabled>Enviar</button><p id="pS" role="status"></p><p id="pV" hidden></p></section>
 </div>
 <section id="album" aria-labelledby="aT" hidden>
   <div class="info"><div id="aH"><h2 id="aT"></h2><p id="aA"></p><p id="aM"></p>
@@ -458,9 +458,7 @@ async function sync(){
   }catch(e){ cloudErr = e.message; }
   busy = false; takeSnap(); showCloud(); refresh();
 }
-function showCloud(){ const c = store.get("cloud"); $("cDot").textContent = !c ? "" : cloudErr ? "Error" : "Activo";
-  const w = Object.keys(pend).some(k => k.startsWith("al:descubrir|")), v = (entry("al:descubrir","nota") || {}).v;
-  $("pS").textContent = !v ? "" : !c ? "Guardado solo en este equipo. Para que Claude lo lea, conecta la planilla en Álbumes, Más, Sincronizar equipos." : cloudErr ? cloudErr : w ? "Guardando…" : "Guardado. Claude lo lee al preparar la próxima semana."; }
+function showCloud(){ const c = store.get("cloud"); $("cDot").textContent = !c ? "" : cloudErr ? "Error" : "Activo"; showPed(); }
 
 /* ---------- Spotify: usa la sesión de Álbumes ---------- */
 async function access(force){
@@ -539,7 +537,7 @@ function render(){
   $("empty").hidden = shown.length > 0 || !weeks.length; if(!$("empty").hidden) $("empty").replaceChildren(el("p",null,"Ningún disco coincide con esta búsqueda y estos filtros."));
   if(isOpen){ if(shown.includes(current)){ place(); showRate(); showTags(); showSave(); } else closeAlbum(); } mark();
 }
-function refresh(){ const y = isOpen && $("rate").getBoundingClientRect().top; render(); if(y !== false && isOpen) scrollBy(0, $("rate").getBoundingClientRect().top - y); if(document.activeElement !== $("pI")) $("pI").value = (entry("al:descubrir","nota") || {}).v || ""; }
+function refresh(){ const y = isOpen && $("rate").getBoundingClientRect().top; render(); if(y !== false && isOpen) scrollBy(0, $("rate").getBoundingClientRect().top - y); showPed(); }
 function mark(){ const id = np && np.item && np.item.album && np.item.album.id; recs().forEach(b => b.classList.toggle("on", !!id && (b.dataset.id === id || mine(discs.find(d => d.id === b.dataset.id)) === id))); }
 
 /* ---------- disco abierto ---------- */
@@ -620,15 +618,34 @@ const inApp = window.parent !== window;   // en el iPad y el iPhone, Álbumes in
 for(const a of document.querySelectorAll('a[href="./"]')) a.onclick = e => { if(!inApp && (e.metaKey || e.ctrlKey || e.shiftKey)) return; if(leave()) e.preventDefault(); };
 function goHome(){ if(!inApp){ location.href = "./"; return; } parent.history.replaceState(null, ""); parent.location.reload(); }
 let leaving = false;
-function leave(){ keepNote(); keepPed(); if(leaving) return true; if(!saving.size && !(store.get("cloud") && (busy || Object.keys(pend).length))){ if(!inApp) return false; goHome(); return true; } leaving = true; finish(); return true; }
+function leave(){ keepNote(); if(leaving) return true; if(!saving.size && !(store.get("cloud") && (busy || Object.keys(pend).length))){ if(!inApp) return false; goHome(); return true; } leaving = true; finish(); return true; }
 async function finish(){
   toast("Guardando los cambios…"); const all = async () => { await Promise.all(saving.values()); for(let i = 0; i < 20 && !cloudErr && (busy || Object.keys(pend).length); i++){ if(!busy) await sync(); else await new Promise(r => setTimeout(r, 200)); } }; await Promise.race([all(), new Promise(r => setTimeout(r, 6000))]); leaving = false; goHome(); }
-let pw; const keepPed = () => { const v = $("pI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== ((entry("al:descubrir","nota") || {}).v || "")){ put("al:descubrir", "nota", v, "Pedido para Claude"); showCloud(); } }; $("pI").oninput = () => { clearTimeout(pw); pw = setTimeout(keepPed, 1000); }; $("pI").onblur = keepPed;
+/* Pedido para Claude: se envía con el botón y recién ahí llega a la planilla. Lo que se escribe sin enviar queda como borrador en este equipo.
+   Varios envíos para la misma semana se suman en renglones; con la semana nueva se empieza de cero. */
+const PED = "al:descubrir"; let sending = false;
+function sentPed(){ const e = entry(PED,"nota"); return e && e.v && weeks[0] && e.t >= Date.parse(weeks[0].id + "T00:00") ? e.v : ""; }
+function showPed(){ const v = sentPed(); $("pB").disabled = sending || !$("pI").value.trim(); $("pB").textContent = sending ? "Enviando…" : "Enviar"; $("pI").readOnly = sending; $("pV").hidden = !v; $("pV").textContent = v ? "Ya enviado para la próxima semana:\n" + v : ""; }
+const idle = async () => { for(let i = 0; i < 100 && busy; i++) await new Promise(r => setTimeout(r, 200)); };
+async function sendPed(){
+  const v = $("pI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(!v || sending) return;
+  const say = m => { $("pS").textContent = m; }; if(!store.get("cloud")) return say("No se envió: falta conectar la planilla en Álbumes, Más, Sincronizar equipos. Tu texto sigue aquí.");
+  sending = true; say(""); showPed(); let ok = false, why = "";
+  try{
+    await idle(); await sync();   // primero lee la planilla, para no pisar lo enviado desde otro equipo
+    if(cloudErr) why = "No se envió. " + cloudErr;
+    else{ const had = sentPed(), all = !had ? v : had.split("\n").includes(v) ? had : had + "\n" + v;
+      if(all.length > 1900) why = "No se envió: ya hay demasiado texto para esta semana.";
+      else{ if(all !== had){ put(PED, "nota", all, "Pedido para Claude"); clearTimeout(st); await idle(); await sync(); } ok = !cloudErr && !pend[PED + "|nota"]; if(!ok) why = "No se pudo confirmar el envío. Toca Enviar de nuevo."; } }
+  }catch{ why = "No se pudo confirmar el envío. Toca Enviar de nuevo."; }
+  sending = false; if(ok){ $("pI").value = ""; store.set("ped",""); say("✓ Enviado. Claude lo lee al preparar la próxima semana."); } else say(why + " Tu texto sigue aquí."); showPed();
+}
+$("pB").onclick = sendPed; $("pI").value = store.get("ped") || ""; $("pI").oninput = () => { store.set("ped", $("pI").value); $("pS").textContent = ""; showPed(); };
 document.addEventListener("click", e => { if($("more").open && !$("more").contains(e.target)) $("more").open = false; });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("devs").open){ if($("more").open) $("more").open = false; else closeAlbum(); } });
 addEventListener("resize", () => { if(isOpen) place(); }); addEventListener("online", sync); addEventListener("storage", e => { if(e.key && e.key.startsWith("alb.")){ readLib(); takeSnap(); refresh(); } });
 const back = () => { readLib(); takeSnap(); refresh(); sync(); poll(); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden"){ keepNote(); keepPed(); } else back(); }); addEventListener("pagehide", () => { keepNote(); keepPed(); }); addEventListener("pageshow", e => { if(e.persisted) back(); });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden"){ keepNote(); } else back(); }); addEventListener("pagehide", () => { keepNote(); }); addEventListener("pageshow", e => { if(e.persisted) back(); });
 (async () => {
   readLib(); takeSnap();
   try{ const j = await (await fetch("descubrir.json", {cache:"no-cache"})).json(); weeks = [...j.semanas].sort((a,b) => b.id.localeCompare(a.id)); discs = weeks.flatMap(w => w.discos.map(d => ({...d, w:w.id, g:(d.genero || "").split(/,\s*/).filter(Boolean).map(g => g[0].toUpperCase() + g.slice(1))}))); }
