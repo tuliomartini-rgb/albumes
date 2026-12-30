@@ -9,14 +9,13 @@
 <link rel="icon" type="image/png" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#24245c">
 <title>Álbumes</title>
 <style>
-:root{
-  --bg:#fff; --top:#f1f1f3; --raise:#fff; --lcd:#fafaf5; --ink:#1d1d1f; --soft:#64646a; --line:#d2d2d7; --hit:#e8e8ec; --acc:#0a5fdc; --onacc:#fff;
-  --bar:0px; --pad:28px; color-scheme:light dark;
-}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#19191b; --top:#28282b; --raise:#323236; --lcd:#1f1f21; --ink:#f3f3f5; --soft:#a6a6ad; --line:#46464c; --hit:#3b3b40; --acc:#82b6ff; --onacc:#0c1a30}
+:root{   /* siempre oscura, con los colores del logo: azul de la funda, ámbar del fondo, crema, naranja y rosa de la etiqueta */
+  --band:#24245c; --onband:#f8ecdb; --deck:#17173d; --ondeck:#f8ecdb; --bg:#131318; --top:#23232c; --raise:#2a2a34; --hit:#363642; --line:#41414e;
+  --ink:#f5f1ea; --soft:#aaa7b2; --acc:#f2a71b; --onacc:#17171c;
+  --bar:0px; --pad:28px; color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
@@ -33,6 +32,9 @@ header{position:sticky;top:0;z-index:5;background:var(--top);border-bottom:1px s
   min-height:72px;padding:calc(8px + env(safe-area-inset-top)) var(--pad) 8px}
 h1{font-size:21px;font-weight:700;letter-spacing:-.015em;line-height:1.15}
 #count{display:block;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+header h1{display:inline}
+#tW,#tS{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.15;padding:0 0 1px;border-bottom:2px solid transparent;color:var(--soft)}#tS{margin-left:14px}
+#tW:hover,#tS:hover,#tW[aria-current],#tS[aria-current]{color:var(--ink)}#tW[aria-current],#tS[aria-current]{border-color:var(--acc)}
 .tools{grid-column:3;display:flex;gap:8px;justify-content:flex-end;align-items:center;min-width:0}
 .ctl,#q{height:36px;padding:0 14px;background:var(--raise);border:1px solid var(--line);border-radius:8px;white-space:nowrap}
 #q{flex:0 1 220px;min-width:0;border-radius:18px;-webkit-appearance:none;appearance:none}
@@ -50,22 +52,14 @@ summary::-webkit-details-marker{display:none}
 .menu input{width:18px;height:18px;accent-color:var(--acc)}
 
 /* Filtros */
-#filters{padding:14px var(--pad) 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:start}
-#filters>.lb{line-height:38px;color:var(--soft);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:3px}
-#sD,#sG,#sT,#sR,#sH{display:none}
 .chips button{flex:none;height:32px;padding:0 13px;border-radius:16px;background:var(--top);border:1px solid transparent;font-variant-numeric:tabular-nums}
 .chips button:hover{background:var(--hit)}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .chips small{font-size:12px;opacity:.72;margin-left:5px}
-#ord{grid-column:3;grid-row:1;display:flex;gap:8px}#sort{padding:0 8px}
-#fG,#fT,#fR,#fH,#fS{grid-column:2/4}
 /* Filtros guardados: el × va pegado al que está puesto */
 #fS .x{padding:0;width:32px;display:inline-grid;place-items:center}#fS .x svg{width:11px;height:11px}
 .chips .save{background:none;border:1px dashed var(--acc);color:var(--acc)}
-#gen{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--soft);font-size:13px}
-#gen .ctl{height:32px;color:var(--ink)}
-#sum{display:none}
 
 /* Muro */
 #wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 22px;padding:20px var(--pad) 40px}
@@ -209,13 +203,6 @@ dialog::backdrop{background:#0007}
   .ctl{height:40px}#addB{width:40px}
   #add{margin-top:calc(12px + env(safe-area-inset-top));padding:18px 16px 0}#nL{margin:0 -16px;padding:0 16px 16px}
   #dup{padding:18px 16px 0}#uL{margin:12px -16px 0;padding:0 16px 16px}#uL .grp{padding:0 10px 10px}#uL .see{grid-template-columns:60px minmax(0,1fr);gap:10px}#uL .see img{width:60px;height:60px}
-  #filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  #filters>.lb,#filters>.chips{display:none}
-  #sD,#sG,#sT,#sR,#sH{display:block}#ord{display:none}
-  #filters.tagged{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #filters select{width:100%;min-width:0;padding:0 6px;font-size:14px;text-overflow:ellipsis}
-  #filters select.set{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
-  #gen .ctl{height:40px}
   #wall{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 12px;padding-top:16px}
   .cap{font-size:12px;padding-top:6px}
   #album{display:block;padding:22px 16px}
@@ -250,19 +237,8 @@ dialog::backdrop{background:#0007}
   header{flex-wrap:nowrap;gap:8px}
   header>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #q{flex:1 1 0;order:0;height:44px}.ctl{height:44px}.tools .ctl{padding:0 13px}#addB.ctl{padding:0}
-  #filters,#filters.tagged{padding-top:12px;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-  #filters select,#sum select,#fW select{-webkit-appearance:none;appearance:none;font-size:16px;padding:0 24px 0 12px;
-    background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a8a90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center/10px 16px}
-  #filters select.set,#fW select.set{background-color:var(--acc)}#fW select.set{color:var(--onacc);border-color:var(--acc);font-weight:600}
-  #fW{display:flex;align-items:flex-end;padding-left:var(--pad)}#fW select{flex:none;margin-top:8px;max-width:166px;text-overflow:ellipsis}#fW #fS{flex:1;min-width:0;padding-left:8px}
-  #filters.rated{grid-template-columns:repeat(2,minmax(0,1fr)) 66px;gap:6px}#filters.tagged.rated{grid-template-columns:repeat(3,minmax(0,1fr)) 66px}
-  #filters.rated select{padding:0 17px 0 10px;background-position:right 5px center}#filters.rated #sR.set{padding:0 6px;background-image:none;text-align:center;text-align-last:center}
   #fS{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:8px var(--pad) 0}#fS::-webkit-scrollbar{display:none}
   #fS button{height:44px;padding:0 16px;border-radius:22px}#fS .x{width:44px;padding:0}#fS :focus-visible{outline-offset:-3px}
-  #sum{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:12px;padding:4px var(--pad) 0}
-  #sum #count{font-size:14px}#sum #sort{text-overflow:ellipsis;grid-area:1/3;justify-self:end;border:0;background-color:transparent;font-size:16px;padding:0 20px 0 0;background-position:right center;max-width:100%}
-  #clr{padding:0;border:0;background:none;font-size:14px;color:var(--acc)}#clr:disabled{display:none}
-  #sum #gen{grid-column:1/-1;padding-bottom:4px}
   #wall{padding-top:8px}
   #album{padding:18px var(--pad) 14px}
   #aX{float:right;margin:-8px -8px 0 -36px}
@@ -275,9 +251,7 @@ dialog::backdrop{background:#0007}
 @media (any-pointer:coarse) and (min-width:641px){
   /* iPad: más tapas por fila, filtros en una línea que se desliza, y tapa a un lado con las canciones al otro */
   #wall{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:22px 18px;padding-top:16px}
-  #filters>.lb{line-height:50px}
   .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin-right:calc(var(--pad)*-1);padding-right:var(--pad)}.chips::-webkit-scrollbar{display:none}
-  #fD{margin-right:0;padding-right:3px}
   .chips button{height:44px;padding:0 16px;border-radius:22px}#fS .x{width:44px;padding:0}
   #album{grid-template-columns:clamp(200px,min(29vw,30vh),320px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:18px 32px;padding:28px var(--pad)}
   .info{display:contents}
@@ -286,6 +260,23 @@ dialog::backdrop{background:#0007}
   .info h2{font-size:24px;padding-right:0}
   #aH .acts{margin:14px 0 6px}#gLine{margin-top:0}
 }
+/* Estadísticas */
+.stats :is(#filters,#wall,#empty){display:none!important}
+#stats{padding:8px var(--pad) 40px;max-width:1240px}#stTop,#stO{display:none}
+#stats h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:24px 0 4px}#stats h3{font-size:15px;font-weight:600;margin-bottom:6px}
+#stats p{color:var(--soft);font-size:14px;max-width:62ch}
+.pans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px 40px;margin-top:12px;align-items:start}
+.pans>*{min-width:0}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 2.6em;gap:10px;align-items:center;width:calc(100% + 12px);min-height:32px;padding:3px 6px;margin:0 -6px;border-radius:6px;text-align:left;font-size:14px}
+.bar:hover{background:var(--hit)}.bar .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar small{display:block;color:var(--soft);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.bar .t{display:block;height:12px}.bar .t i{display:block;height:100%;min-width:2px;background:var(--acc);border-radius:0 4px 4px 0}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+@media (any-pointer:coarse){.bar{min-height:44px}}
+@media (any-pointer:coarse) and (min-width:641px){#tW,#tS{height:44px;margin-top:-10px;margin-bottom:-10px;border:0}#tW[aria-current],#tS[aria-current]{text-decoration:underline 2px var(--acc);text-underline-offset:5px}}
+@media (max-width:640px){
+  #tS{display:none}#tW{min-height:44px}.menu #stO{display:flex}#stats{padding-top:12px}#stTop{display:flex;align-items:center;justify-content:space-between}#stTop h2{font-size:24px;margin:0}#stTop h2:focus{outline:none}
+  .bar{grid-template-columns:minmax(0,10.6em) minmax(0,1fr) 2.4em}
+}
 /* Playlists por etiqueta */
 #pl{max-height:min(86vh,720px);overflow-y:auto}#pl .close{z-index:1}#plM:empty{display:none}#plM{color:var(--ink)}#plP{margin-top:12px;height:44px}#plW{margin-top:14px}
 #plW .hit{grid-template-columns:minmax(0,1fr) auto}#plW .hit .ctl{height:44px}#plW a{display:inline-block;padding:6px 0;font-size:14px;color:var(--acc)}
@@ -293,6 +284,63 @@ dialog::backdrop{background:#0007}
 #plL{margin-top:10px;font-size:14px}#plB{min-height:44px;padding:0 4px;margin-left:4px;text-decoration:underline;text-underline-offset:3px}
 #plE{display:flex;flex-wrap:wrap;gap:8px}#plE select{flex:1 1 180px;min-width:0;height:44px;padding:0 8px;font-size:16px;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px}
 #plE button{height:44px;padding:0 16px;border:1px solid currentColor;border-radius:22px}
+
+/* ---------- colores y gesto del logo ---------- */
+header{background:var(--band);color:var(--onband);border:0;min-height:64px}
+header :focus-visible{outline-color:var(--onband)}
+header>div:first-child{position:relative;padding-left:70px}
+#logo{position:absolute;left:0;top:50%;width:58px;height:41px;transform:translateY(-50%)}
+#count,#tW,#tS{color:inherit}#tS{opacity:.8}#tW:hover,#tS:hover,#tW[aria-current],#tS[aria-current]{color:inherit;opacity:1}#tW[aria-current],#tS[aria-current]{border-color:currentColor}
+header .ctl{border-color:transparent;border-radius:18px;color:var(--ink)}header #q{border-color:transparent;color:var(--ink)}
+header .solid,header .solid:hover{background:var(--acc);color:var(--onacc)}
+input::placeholder{color:var(--soft);opacity:1}#tI::placeholder,#scI::placeholder{color:inherit;opacity:.75}
+.menu{color:var(--ink)}#mI{display:none}
+#more.due summary::after{content:"";width:9px;height:9px;border-radius:50%;background:#e5532a;margin-left:7px}
+#now{background:var(--deck);color:var(--ondeck);border:0;box-shadow:none}#now small{color:inherit;opacity:.8}#prog{background:#f28482}
+#now .like[aria-pressed=true]{color:#f28482}#now :focus-visible{outline-color:#f2a71b}
+.solid{border-color:transparent}
+/* Una sola fila de filtros */
+#filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px var(--pad) 0}
+#filters>.ctl,#filters>select.ctl{display:block;flex:none;height:36px;border-radius:18px;border-color:transparent;background-color:var(--top);font-size:15px;padding:0 14px}
+#filters>[hidden]{display:none!important}#filters #clr:disabled{display:none}
+#filters>select.ctl{-webkit-appearance:none;appearance:none;padding:0 28px 0 14px;text-overflow:ellipsis;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%238a8790' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px}
+#filters>.ctl:hover{background-color:var(--hit)}
+#filters>select.set,#filters>select.set:hover{background-color:var(--acc);color:var(--onacc);font-weight:600}
+#filters>#clr{background:none;color:var(--acc);padding:0 6px;font-weight:600}
+#filters>#sort{margin-left:auto;background-color:transparent}
+#fS.chips{display:flex;flex-wrap:nowrap;padding:0;margin:0;overflow:visible;gap:6px}#fS button{height:36px;border-radius:18px;white-space:nowrap}#fS .x{width:36px}
+#gen{display:block;margin:4px 0;padding:10px;background:var(--top);border-radius:8px;font-size:13px}#gen span{margin:0!important}#gen #genB{display:block;width:auto;min-height:0;height:36px;margin-top:8px;color:var(--ink)}
+#wall{padding-top:16px}
+/* El disco que suena asoma de su funda, como en el logo */
+.rec .cap{position:relative}.rec.on{position:relative;isolation:isolate}.rec.on .cap b{color:var(--acc)}
+.rec.on::after{content:"";position:absolute;z-index:-1;top:0;right:-17px;width:92%;margin-top:4%;aspect-ratio:1;border-radius:50%;animation:out .35s ease-out;box-shadow:0 0 0 1px #77778a;filter:brightness(1.6);
+  background:radial-gradient(circle,#f2a71b 0 4%,#f28482 4.500% 19%,#17171c 19.500% 47%,#45454f 47.500% 49%,#17171c 49.500% 58%,#45454f 58.500% 60%,#17171c 60.500%)}
+@keyframes out{from{right:0}}
+#setup::before{content:"";display:block;width:72px;height:72px;border-radius:16px;background:url(icono.png) center/cover;margin-bottom:20px}
+header>div:first-child{white-space:nowrap}
+@media (min-width:981px) and (max-width:1300px){header{grid-template-columns:auto minmax(0,1fr) auto}#q{flex:0 0 130px}}
+@media (max-width:980px){#now{background:var(--deck)}}
+/* En pantallas táctiles y ventanas angostas la fila se desliza en vez de pasar a dos: así las tapas no saltan */
+@media (any-pointer:coarse),(max-width:980px){#filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding:0 var(--pad)}#filters::-webkit-scrollbar{display:none}}
+@media (any-pointer:coarse),(max-width:640px){
+  #filters>.ctl,#filters>select.ctl,#fS button{height:44px;border-radius:22px;font-size:16px}#fS .x{width:44px}#gen #genB{height:44px}
+  header .ctl{border-radius:22px}#filters :focus-visible{outline-offset:-3px}
+}
+@media (max-width:640px){
+  :root{--head:calc(68px + env(safe-area-inset-top))}
+  header>div:first-child{position:static;flex:none;width:52px;height:37px;overflow:visible;clip-path:none;padding:0;margin:0}
+  #logo{position:static;transform:none;width:52px;height:37px}header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #mT{display:none}#mI{display:block}.tools .ctl,.tools #addB.ctl{padding:0 12px}.tools summary.ctl{width:44px;position:relative}
+  #more.due summary::after{position:absolute;right:5px;top:5px;margin:0}
+  /* Al escribir, la búsqueda usa toda la fila */
+  header:has(#q:focus) :is(#addB,#rand){display:none}
+  #filters{padding-top:10px}
+  #filters>#sort{margin-left:0}
+  #count{flex:none;font-size:14px;color:var(--soft);white-space:nowrap}#filters:not(.some) #count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #wall{padding-top:12px}.rec.on::after{right:-10px}
+}
+@media (max-width:359px){header>div:first-child{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -314,7 +362,7 @@ dialog::backdrop{background:#0007}
 
 <div id="app" hidden>
   <header>
-    <div><h1>Álbumes</h1><span id="count" role="status"></span></div>
+    <div><svg id="logo" viewBox="100 222 824 580" aria-hidden="true"><circle cx="650" cy="512" r="264" fill="#17171c"/><g fill="none" stroke="#45454f" stroke-width="12"><circle cx="650" cy="512" r="222"/><circle cx="650" cy="512" r="180"/></g><circle cx="650" cy="512" r="100" fill="#f28482"/><circle cx="650" cy="512" r="22" fill="#f2a71b"/><clipPath id="lc"><rect x="110" y="232" width="560" height="560" rx="14"/></clipPath><g clip-path="url(#lc)"><rect x="110" y="232" width="560" height="560" fill="#3c3c86"/><path d="M110 792L330 400L550 792Z" fill="#f8ecdb"/><path d="M380 792L540 560L700 792Z" fill="#e5532a"/></g></svg><h1><button id="tW" aria-current="page">Álbumes</button></h1><button id="tS">Estadísticas</button><span id="count" role="status"></span></div>
   <section id="now" aria-label="Reproduciendo" hidden>
     <button id="nOpen"><img id="nArt" alt=""><span class="tx"><b id="nT"></b><small id="nA"></small></span></button>
     <button class="k like" id="nLike" hidden><svg viewBox="0 0 24 24"><path d="M12 20.500 4.200 12.700a5 5 0 0 1 7.100-7.100l.7.7.7-.7a5 5 0 0 1 7.100 7.100z"/></svg></button>
@@ -327,12 +375,14 @@ dialog::backdrop{background:#0007}
     <input id="q" type="search" placeholder="Buscar" aria-label="Buscar artista o álbum">
     <button class="ctl" id="addB" aria-label="Agregar álbumes de Spotify" title="Agregar álbumes de Spotify"><svg viewBox="0 0 24 24"><path d="M10.500 3h3v7.500H21v3h-7.500V21h-3v-7.500H3v-3h7.500z"/></svg></button>
     <button class="ctl solid" id="rand">Al azar</button>
-    <details id="more"><summary class="ctl">Más</summary>
+    <details id="more"><summary class="ctl" aria-label="Más"><span id="mT">Más</span><svg id="mI" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></summary>
       <div class="menu">
         <label><input type="checkbox" id="fBare">Ver solo las tapas</label>
         <label><input type="checkbox" id="fEp">Incluir EPs<span id="nEp"></span></label>
         <label><input type="checkbox" id="fComp">Incluir compilados<span id="nComp"></span></label>
         <label><input type="checkbox" id="fFill">Buscar fichas de a poco<span id="nFill"></span></label>
+        <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
+        <button id="stO">Estadísticas</button>
         <button id="plO">Playlists por etiqueta</button>
         <button id="uOpen">Duplicados<span id="nDup"></span></button>
         <button id="sync">Actualizar biblioteca</button>
@@ -342,21 +392,15 @@ dialog::backdrop{background:#0007}
     </div>
   </header>
   <section id="filters" aria-label="Filtros">
+    <button class="ctl" id="clr" title="Quitar los filtros y borrar la búsqueda" aria-label="Limpiar filtros y búsqueda" disabled>Limpiar</button>
     <select id="sD" class="ctl" aria-label="Década"></select><select id="sG" class="ctl" aria-label="Género"></select><select id="sT" class="ctl" aria-label="Etiqueta" hidden></select><select id="sR" class="ctl" aria-label="Puntaje" hidden></select><select id="sH" class="ctl" aria-label="Escucha"></select>
-    <span class="lb">Década</span><div class="chips" id="fD" role="group" aria-label="Década"></div>
-    <div id="ord"><button class="ctl" id="clr" title="Quitar los filtros y borrar la búsqueda" aria-label="Limpiar filtros y búsqueda" disabled>Limpiar</button>
+    <div class="chips" id="fS" role="group" aria-label="Filtros guardados" hidden></div>
     <select id="sort" class="ctl" aria-label="Ordenar">
       <option value="added">Recién guardados</option><option value="artist">Artista</option>
       <option value="new">Más nuevos</option><option value="old">Más viejos</option><option value="rate">Mejor puntaje</option><option value="forgot">Más olvidados</option>
-    </select></div>
-    <span class="lb">Género</span><div class="chips" id="fG" role="group" aria-label="Género"></div>
-    <span class="lb" id="lT" hidden>Etiqueta</span><div class="chips" id="fT" role="group" aria-label="Etiqueta" hidden></div>
-    <span class="lb" id="lR" hidden>Puntaje</span><div class="chips" id="fR" role="group" aria-label="Puntaje" hidden></div>
-    <span class="lb">Escucha</span><div class="chips" id="fH" role="group" aria-label="Escucha"></div>
-    <span class="lb" id="lS" hidden>Guardados</span><div class="chips" id="fS" role="group" aria-label="Filtros guardados" hidden></div>
-    <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
+    </select>
   </section>
-  <div id="fW"></div><div id="sum"></div>
+  <section id="stats" aria-label="Estadísticas" hidden><div id="stTop"><h2 id="stT" tabindex="-1">Estadísticas</h2><button class="ctl" id="stX">Ver los discos</button></div><div id="stB"></div></section>
   <main id="wall"></main>
   <div class="note" id="empty" hidden></div>
 </div>
@@ -639,7 +683,8 @@ function addTyped(e){
    {"al:idÁlbum|puntaje": {v:"1" a "5" ("" = sin puntaje), t:cuándo, s:1 si ya está en la planilla}, "al:idÁlbum|nota": {v:texto, ...}}.
    Van por separado: así un equipo puede puntuar y otro escribir la nota sin pisarse. */
 let rates = store.get("rates") || {}, noteWas = "";
-const rateNames = {5:"5★", 4:"4★ o más"}, starText = n => n + (n === 1 ? " estrella" : " estrellas");
+const rateNames = {5:"5★", 4:"4★ o más", e4:"4★", e3:"3★", e2:"2★", e1:"1★", e0:"Sin puntaje"}, rateKeys = ["5","4","e4","e3","e2","e1","e0"],   // "e": justo ese puntaje, desde Estadísticas
+  rateOk = (a,r) => !r || (r[0] === "e" ? a.stars === +r[1] : a.stars >= +r), starText = n => n + (n === 1 ? " estrella" : " estrellas");
 function readRates(){
   const v = (a,k) => { const e = rates["al:" + a.id + "|" + k]; return e ? e.v : ""; };
   for(const a of albums){ const n = v(a,"puntaje"); a.stars = /^[1-5]$/.test(n) ? +n : 0; a.note = v(a,"nota"); }   // la planilla se puede tocar a mano: otro valor no cuenta
@@ -675,18 +720,31 @@ function editNote(save){
    {"al:idÁlbum": {v:fecha de la última vez, t:cuándo, s:1 si ya está en la planilla}}. Se anota al reproducir un disco desde la app, sin pedidos extra a Spotify.
    Olvidado: ni se guardó ni se puso en los últimos 3 meses. Así un disco recién agregado no cuenta como olvidado, aunque nunca se haya puesto. */
 let heard = store.get("heard") || {}, hearKeep = null, hearNew = false;   // hearKeep: cómo estaba el disco al abrirlo; hearNew: el muro todavía no refleja lo que se puso
+/* Cuántas veces se puso cada disco: {"al:idÁlbum|veces:año-equipo": {v:cantidad, t:cuándo, s:1 si ya está en la planilla}}. La planilla guarda el valor más
+   reciente de cada campo: por eso cada equipo lleva su propia cuenta y el total es la suma. Así dos equipos nunca se pisan. */
+const PLAYS = /^veces:\d{4}-[\w-]+$/, REPLAY = 30 * 6e4;   // poner otra vez el mismo disco antes de 30 minutos es la misma escucha
+let plays = store.get("plays") || {}, device = store.get("dev"); if(!device) store.set("dev", device = rnd(6));
+const countOf = e => /^\d{1,6}$/.test(e.v) ? +e.v : 0;   // la planilla se puede tocar a mano
+function addPlay(a){
+  if(Date.now() - lastOf(a) < REPLAY) return;
+  const k = "al:" + a.id + "|veces:" + new Date().getFullYear() + "-" + device, e = plays[k];
+  plays[k] = {v:String((e ? countOf(e) : 0) + 1), t:Math.max(Date.now(), e ? e.t + 1 : 0)}; if(!demo) store.set("plays", plays);
+}
 const FORGOT = 90 * 864e5, hearNames = {olvidados:"Olvidados", nunca:"Nunca puestos", escuchados:"Escuchados"};
 function lastOf(a){   // la planilla se puede tocar a mano: lo que no es una fecha no cuenta
   const e = heard["al:" + a.id], v = e ? e.v : "", t = /^\d{4}-\d\d-\d\d/.test(v) ? Date.parse(v.length === 10 ? v + "T12:00" : v) : 0; return Math.min(t || 0, Date.now());
 }
 /* El disco abierto queda en su lugar aunque se lo ponga: si no, en "Olvidados" se cerraría justo al tocar Reproducir. Al cerrarlo se acomoda. */
 function readHeard(){
+  const sum = {}; for(const [k,e] of Object.entries(plays)){ const id = k.slice(3, k.indexOf("|")); sum[id] = (sum[id] || 0) + countOf(e); }
   for(const a of albums){
+    a.times = sum[a.id] || 0;
     a.last = lastOf(a); const l = isOpen && hearKeep && hearKeep.id === a.id ? hearKeep.last : a.last;
     a.since = Math.max(Date.parse(a.added) || 0, l); a.hear = [Date.now() - a.since > FORGOT && "olvidados", l ? "escuchados" : "nunca"].filter(Boolean);
   }
 }
 function setHeard(a){
+  addPlay(a);
   const k = "al:" + a.id, t = Math.max(Date.now(), heard[k] ? heard[k].t + 1 : 0); heard[k] = {v:new Date().toISOString(), t};
   if(!demo){ store.set("heard", heard); cloudSoon(); }
   if(isOpen){ hearNew = true; current.last = lastOf(current); showHeard(); } else render();
@@ -703,7 +761,7 @@ let filt = store.get("filt") || {};
 const filtKey = f => [f.d, f.g, tagKey(f.t), ...(f.r ? [f.r] : []), ...(f.h ? [f.h] : [])].join("|"), filtNow = () => ({d:fDec, g:fGen, t:fTag, ...(fRate && {r:fRate}), ...(fHear && {h:fHear})});   // sin puntaje ni escucha queda igual que los guardados de antes
 const filtName = f => [f.d && decadeName(f.d), f.g, f.t && (tagNames.get(tagKey(f.t)) || f.t), f.r && rateNames[f.r], f.h && hearNames[f.h]].filter(Boolean).join(" + ");
 function readFilt(v){   // la planilla se puede tocar a mano: lo que no se entiende no se muestra
-  try{ const o = JSON.parse(v), f = {d:String(o.d || ""), g:String(o.g || ""), t:String(o.t || ""), ...(rateNames[o.r] && {r:String(o.r)}), ...(Object.hasOwn(hearNames, o.h) && {h:String(o.h)})}; return (!f.d || /^\d{3}0$/.test(f.d)) && filtName(f) ? f : null; }catch{ return null; }
+  try{ const o = JSON.parse(v), f = {d:String(o.d || ""), g:String(o.g || ""), t:String(o.t || ""), ...(Object.hasOwn(rateNames, o.r) && {r:String(o.r)}), ...(Object.hasOwn(hearNames, o.h) && {h:String(o.h)})}; return (!f.d || /^\d{3}0$/.test(f.d)) && filtName(f) ? f : null; }catch{ return null; }
 }
 const savedFilt = () => { const m = new Map(); for(const e of Object.values(filt)){ const f = e.v && readFilt(e.v); if(f) m.set(filtKey(f), f); } return [...m.values()].sort((a,b) => byName(filtName(a), filtName(b))); };
 function setFilt(f, on){
@@ -716,21 +774,21 @@ function setFilt(f, on){
 }
 let filtSeen = "";
 function showFilt(base){
-  const list = savedFilt(), cur = filtKey(filtNow()), box = $("fS"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, left = box.scrollLeft, out = [];
+  const list = savedFilt(), cur = filtKey(filtNow()), box = $("fS"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, row = $("filters"), left = row.scrollLeft, out = [];
   if([fDec, fGen, fTag, fRate, fHear].filter(Boolean).length > 1 && !list.some(f => filtKey(f) === cur)){
-    const f = filtNow(), b = el("button", "save", "Guardar " + filtName(f)); b.onclick = () => setFilt(f, true); out.push(b); }
+    const f = filtNow(), b = el("button", "save", "Guardar filtro"); b.title = "Guardar " + filtName(f); b.setAttribute("aria-label", b.title); b.onclick = () => setFilt(f, true); out.push(b); }
   for(const f of list){
     const k = filtKey(f), on = k === cur, t = tagKey(f.t), b = el("button", null, filtName(f)); b.dataset.k = k; b.setAttribute("aria-pressed", on);
-    b.append(el("small", null, base.filter(a => (!f.d || decade(a) === f.d) && (!f.g || a.gr === f.g) && (!t || a.tags.some(x => tagKey(x) === t)) && (!f.r || a.stars >= +f.r) && (!f.h || a.hear.includes(f.h))).length));
+    b.append(el("small", null, base.filter(a => (!f.d || decade(a) === f.d) && (!f.g || a.gr === f.g) && (!t || a.tags.some(x => tagKey(x) === t)) && rateOk(a, f.r) && (!f.h || a.hear.includes(f.h))).length));
     b.onclick = () => { hearKeep = null; if(on) fDec = fGen = fTag = fRate = fHear = ""; else{ $("q").value = ""; fDec = f.d; fGen = f.g; fTag = t ? tagNames.get(t) || f.t : ""; fRate = f.r || ""; fHear = f.h || ""; } render(); };
     out.push(b);
     if(on){ const x = el("button", "x"); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
       x.title = "Borrar de los guardados"; x.setAttribute("aria-label", "Borrar de los guardados: " + filtName(f)); x.onclick = () => setFilt(f, false); out.push(x); }
   }
-  box.replaceChildren(...out); box.hidden = $("lS").hidden = !out.length || !base.length; box.scrollLeft = left;
-  if(cur !== filtSeen){ filtSeen = cur; const x = box.querySelector(".x"), w = box.getBoundingClientRect();   // en el teléfono la fila se desliza: el que se aplica queda a la vista con su ×
-    if(x){ const over = x.getBoundingClientRect().right + 16 - w.right, under = x.previousSibling.getBoundingClientRect().left - 16 - w.left; box.scrollLeft += over > 0 ? over : Math.min(0, under); }
-    else if(box.querySelector(".save")) box.scrollLeft = 0; }
+  box.replaceChildren(...out); box.querySelector(".save") ? $("clr").after(box) : $("sH").after(box); box.hidden = !out.length || !base.length; row.scrollLeft = left;
+  if(cur !== filtSeen){ filtSeen = cur; const x = box.querySelector(".x"), w = row.getBoundingClientRect();   // en el teléfono la fila se desliza: el que se aplica queda a la vista con su ×
+    if(x){ const over = x.getBoundingClientRect().right + 16 - w.right, under = x.previousSibling.getBoundingClientRect().left - 16 - w.left; row.scrollLeft += over > 0 ? over : Math.min(0, under); }
+    else if(box.querySelector(".save")) row.scrollLeft = 0; }
   if(had){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
 }
 const chunk = (l,n) => Array.from({length:Math.ceil(l.length/n)}, (_,i) => l.slice(i*n, i*n+n));
@@ -796,6 +854,7 @@ function showGen(){
   const base = inUse(), n = base.filter(a => a.gr === NOGEN).length;
   $("genB").hidden = !!searching || !(n && (demo || noGenre().length));
   $("gen").hidden = !searching && ($("genB").hidden || syncing);
+  $("more").classList.toggle("due", !$("gen").hidden);
   $("genB").textContent = genWait && !demo ? "Probar ahora" : "Buscar en MusicBrainz";
   $("genT").textContent = searching || (genWait && !demo && noGenre().length ? "MusicBrainz está ocupado. Los géneros que faltan se buscan solos en unos minutos." : n === 1 ? "1 álbum sin género." : n + " de " + base.length + " álbumes sin género.");
 }
@@ -819,6 +878,7 @@ async function cloudSync(){
     const cambios = [...fresh(edits, k => [k, "genero"]), ...fresh(tags, k => { const i = k.indexOf("|"); return [k.slice(0,i), TAG + k.slice(i+1)]; }),
       ...fresh(rates, k => k.split("|")),   // campos "puntaje" y "nota"
       ...fresh(heard, k => [k, "escuchado"]),   // valor: fecha y hora
+      ...fresh(plays, k => k.split("|")),   // campo "veces:año-equipo"
       ...fresh(plist, k => { const i = k.indexOf("|"); return [k.slice(0,i), k.slice(i+1)]; }),   // campos "lista:", "cancion" y "puesta:"
       ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; }),
       ...fresh(apart, k => ["duplicados", DUP + k]).map(c => ({...c, nombre:c.campo.slice(DUP.length).split("|").map(i => nameOf("al:" + i)).filter(Boolean).join(" / ")}))];
@@ -835,16 +895,17 @@ async function cloudSync(){
       else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
       else if(/^(puntaje|nota)$/.test(f.campo) && f.id.startsWith("al:")) take(rates, f.id + "|" + f.campo, f);
       else if(f.campo === "escuchado" && f.id.startsWith("al:")) take(heard, f.id, f);
+      else if(PLAYS.test(f.campo) && f.id.startsWith("al:")) take(plays, f.id + "|" + f.campo, f);
       else if((f.id === "listas" && f.campo.startsWith(LIST)) || (f.id.startsWith("al:") && (f.campo === "cancion" || f.campo.startsWith(PUESTA)))) take(plist, f.id + "|" + f.campo, f);
     }
-    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); store.set("rates", rates); store.set("heard", heard); store.set("plist", plist); cloud.t = Date.now(); store.set("cloud", cloud);
+    store.set("edits", edits); store.set("tags", tags); store.set("filt", filt); store.set("apart", apart); store.set("rates", rates); store.set("heard", heard); store.set("plays", plays); store.set("plist", plist); cloud.t = Date.now(); store.set("cloud", cloud);
     if(changed && !$("app").hidden) render();
   }catch(e){ cloudErr = e.message; }
   cloudBusy = false; showCloud(); if(!cloudErr) plSync(); return !cloudErr;
 }
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
-  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, cuándo se puso cada disco, las etiquetas y sus playlists, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
+  $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, cuándo y cuántas veces se puso cada disco, las etiquetas y sus playlists, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
     cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
 }
 async function cloudConnect(e){
@@ -852,7 +913,7 @@ async function cloudConnect(e){
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates), ...Object.values(heard), ...Object.values(plist)]) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates), ...Object.values(heard), ...Object.values(plays), ...Object.values(plist)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -1212,34 +1273,27 @@ function useSong(){
 const inUse = () => albums.filter(a => a.type === "album" || (prefs.ep && isEp(a)) || (prefs.comp && a.type === "compilation"));
 const decade = a => /^\d{4}/.test(a.date) ? a.date.slice(0,3) + "0" : "";
 const decadeName = d => (d < "2000" ? d.slice(2) : d) + "s";
-function chips(box, pick, list, name, sel, order, set){
+function chips(pick, list, name, sel, order, set){
   const n = Object.create(null); for(const a of list) for(const k of [].concat(name(a))) if(k) n[k] = (n[k] || 0) + 1;
   if(sel && !n[sel]) n[sel] = 0;
   const keys = Object.keys(n).sort((a,b) => order(a,b,n));
-  pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? (pick.id === "sR" ? "★" : pick.getAttribute("aria-label")) : pick.id === "sR" ? (k === "5" ? "5★" : "4★+") : (pick.id === "sD" ? decadeName(k) : pick.id === "sH" ? hearNames[k] : k) + " (" + n[k] + ")"); o.value = k; return o; }));
+  pick.replaceChildren(...["", ...keys].map(k => { const o = el("option", null, !k ? (pick.id === "sR" ? "★" : pick.getAttribute("aria-label")) : pick.id === "sR" ? (k === "4" ? "4★+" : k === "e0" ? "Sin ★" : rateNames[k]) : (pick.id === "sD" ? decadeName(k) : pick.id === "sH" ? hearNames[k] : k) + " (" + n[k] + ")"); o.value = k; return o; }));
   pick.value = sel; pick.classList.toggle("set", !!sel); pick.onchange = () => { set(pick.value); render(); };
-  const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  box.replaceChildren(...["", ...keys].map(k => {
-    const b = el("button", null, !k ? (/^f[GRH]$/.test(box.id) ? "Todos" : "Todas") : box.id === "fD" ? decadeName(k) : box.id === "fR" ? (k === "5" ? "5 estrellas" : "4 estrellas o más") : box.id === "fH" ? hearNames[k] : k); b.dataset.k = k;
-    if(k === "olvidados") b.title = "Ni guardados ni puestos en los últimos 3 meses";
-    if(k) b.append(el("small", null, n[k])); b.setAttribute("aria-pressed", k === sel);
-    b.onclick = () => { set(k === sel ? "" : k); render(); }; return b; }));
-  if(had !== null){ const b = [...box.children].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
 }
 function render(){
   tag();
   const words = norm($("q").value).split(/\s+/).filter(Boolean), base = inUse();
-  const found = base.filter(a => { const h = norm(a.name + " " + a.artist + " " + a.date.slice(0,4)); return words.every(w => h.includes(w)); });
-  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, inT = a => !fTag || a.tags.includes(fTag), inR = a => a.stars >= +fRate, inH = a => !fHear || a.hear.includes(fHear), some = words.length || fDec || fGen || fTag || fRate || fHear;
+  const found = base.filter(onlyArt && onlyArt.n === $("q").value ? a => artKey(a) === onlyArt.k : a => { const h = norm(a.name + " " + a.artist + " " + a.date.slice(0,4)); return words.every(w => h.includes(w)); });
+  const inD = a => !fDec || decade(a) === fDec, inG = a => !fGen || a.gr === fGen, inT = a => !fTag || a.tags.includes(fTag), inR = a => rateOk(a, fRate), inH = a => !fHear || a.hear.includes(fHear), some = words.length || fDec || fGen || fTag || fRate || fHear;
   shown = found.filter(a => inD(a) && inG(a) && inT(a) && inR(a) && inH(a)).sort(sorts[prefs.sort] || sorts.added);
-  chips($("fD"), $("sD"), found.filter(a => inG(a) && inT(a) && inR(a) && inH(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
-  chips($("fG"), $("sG"), found.filter(a => inD(a) && inT(a) && inR(a) && inH(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
-  chips($("fT"), $("sT"), found.filter(a => inD(a) && inG(a) && inR(a) && inH(a)), a => a.tags, fTag, byName, k => fTag = k);
-  chips($("fR"), $("sR"), found.filter(a => inD(a) && inG(a) && inT(a) && inH(a)), a => ["5","4"].filter(k => a.stars >= +k), fRate, (a,b) => b - a, k => fRate = k);
-  const hk = Object.keys(hearNames); chips($("fH"), $("sH"), found.filter(a => inD(a) && inG(a) && inT(a) && inR(a)), a => a.hear, fHear, (a,b) => hk.indexOf(a) - hk.indexOf(b), k => { fHear = k; hearKeep = null; });
-  const rated = !!fRate || base.some(a => a.stars > 3); $("lR").hidden = $("fR").hidden = $("sR").hidden = !rated; $("filters").classList.toggle("rated", rated);
-  const tagged = !!fTag || base.some(a => a.tags.length); $("lT").hidden = $("fT").hidden = $("sT").hidden = !tagged; $("filters").classList.toggle("tagged", tagged);
-  showFilt(base); $("filters").hidden = $("fW").hidden = !base.length; $("clr").disabled = !some; showGen(); showFill();
+  chips($("sD"), found.filter(a => inG(a) && inT(a) && inR(a) && inH(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
+  chips($("sG"), found.filter(a => inD(a) && inT(a) && inR(a) && inH(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
+  chips($("sT"), found.filter(a => inD(a) && inG(a) && inR(a) && inH(a)), a => a.tags, fTag, byName, k => fTag = k);
+  chips($("sR"), found.filter(a => inD(a) && inG(a) && inT(a) && inH(a)), a => ["5", "4", ...(fRate[0] === "e" ? [fRate] : [])].filter(k => rateOk(a,k)), fRate, (a,b) => rateKeys.indexOf(a) - rateKeys.indexOf(b), k => fRate = k);
+  const hk = Object.keys(hearNames); chips($("sH"), found.filter(a => inD(a) && inG(a) && inT(a) && inR(a)), a => a.hear, fHear, (a,b) => hk.indexOf(a) - hk.indexOf(b), k => { fHear = k; hearKeep = null; });
+  const rated = !!fRate || base.some(a => a.stars > 3); $("sR").hidden = !rated;
+  const tagged = !!fTag || base.some(a => a.tags.length); $("sT").hidden = !tagged;
+  showFilt(base); fitAll(); $("filters").hidden = !base.length; $("filters").classList.toggle("some", !!some); $("clr").disabled = !some; showGen(); showFill();
   $("nEp").textContent = albums.filter(isEp).length;
   $("nComp").textContent = albums.filter(a => a.type === "compilation").length;
   if(!syncing) $("count").textContent = (some ? shown.length + " de " : "") + base.length + (demo ? " (demo)" : base.length === 1 ? " álbum" : " álbumes");
@@ -1255,7 +1309,7 @@ function render(){
   if(isOpen) document.body.append($("album"));   // si no, se perdería al rehacer el muro
   $("wall").replaceChildren(f);
   if(isOpen){ if(shown.some(a => a.id === current.id)){ current = shown.find(a => a.id === current.id); place(); if($("gEd").hidden) showGenre(); showTags(); showRate(); showHeard(); if(foc && foc.isConnected) foc.focus({preventScroll:true}); } else closeAlbum(); }
-  mark(); if($("dup").open) showDup();
+  mark(); if($("dup").open) showDup(); if(inStats) showStats();
   const em = $("empty"); em.hidden = shown.length > 0 || syncing;
   if(!em.hidden){
     em.replaceChildren(el("p",null, some ? "Ningún álbum coincide con esta búsqueda y estos filtros." : "Todavía no hay álbumes guardados. Se agregan con el botón + de arriba."));
@@ -1266,13 +1320,61 @@ function render(){
 }
 const clearFilters = () => { $("q").value = fDec = fGen = fTag = fRate = fHear = ""; };
 
+/* ---------- estadísticas ----------
+   Sale todo de lo que la app ya tiene guardado, sin pedidos a Spotify. Cuenta la colección entera, sin los filtros del muro. */
+let inStats = false, wallY = 0, onlyArt = null;   // onlyArt: el artista tocado en Estadísticas; vale mientras no se cambie el texto del buscador
+const artKey = a => (a.ids && a.ids[0]) || a.artist;
+function openStats(){
+  $("more").open = false; if(inStats) return; wallY = scrollY;
+  const s = history.state; if(isOpen) hideAlbum();
+  if(s && s.album) history.replaceState({stats:1}, ""); else if(!(s && s.stats)) history.pushState({stats:1}, "");
+  inStats = true; viewStats(); showStats(); scrollTo(0,0); if(PHONE.matches) $("stT").focus({preventScroll:true});
+}
+function viewStats(){
+  $("stats").hidden = !inStats; document.body.classList.toggle("stats", inStats);
+  for(const [id,on] of [["tW",!inStats],["tS",inStats]]) on ? $(id).setAttribute("aria-current","page") : $(id).removeAttribute("aria-current");
+}
+function hideStats(y = wallY){ if(!inStats) return; inStats = false; viewStats(); render(); scrollTo(0,y); }
+const closeStats = y => { if(!inStats) return; hideStats(y); if(history.state && history.state.stats) history.back(); };
+function showStats(){
+  const base = inUse(), box = $("stB"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, tally = f => { const m = new Map(); for(const a of base) for(const k of [].concat(f(a))) if(k) m.set(k, (m.get(k) || 0) + 1); return [...m]; };
+  const discs = n => n + (n === 1 ? " disco" : " discos"), go = set => () => { closeStats(0); clearFilters(); hearKeep = null; set(); render(); const r = $("wall").querySelector(".rec"); if(r) r.focus({preventScroll:true}); };
+  const bar = (k, name, sub, n, max, label, tip, act) => { const b = el("button","bar"), l = el("span","n",name), t = el("span","t"), i = el("i"); if(sub) l.append(el("small",null,sub)); i.style.width = n / max * 100 + "%"; if(!n) i.hidden = true; t.append(i);
+    b.append(l, t, el("span","v",n)); b.dataset.k = k; b.title = name + ": " + tip; b.setAttribute("aria-label", name + (sub ? ", " + sub : "") + ": " + label); b.disabled = !n; b.onclick = act; return b; };
+  const panel = (title, rows, note) => { const d = el("div"); d.append(el("h3",null,title), ...rows); if(note) d.append(el("p",null,note)); return d; };
+  const group = (title, note, ...pans) => { const s = el("section"), g = el("div","pans"); g.append(...pans); s.append(el("h2",null,title), el("p",null,note), g); return s; };
+  const part = (id, list, set, name = k => k, max = Math.max(1, ...list.map(x => x[1]))) => list.map(([k,n]) => bar(id + k, name(k), "", n, max, discs(n), discs(n) + " de " + base.length + " (" + (n / base.length * 100).toLocaleString("es-AR", {maximumFractionDigits:1}) + " %)", go(() => set(k))));
+  if(!base.length) return box.replaceChildren(el("p",null, syncing ? "La biblioteca se está leyendo." : "Todavía no hay álbumes guardados."));
+  const most = (a,b) => b[1] - a[1] || byName(a[0], b[0]);
+  const names = new Map(); for(const a of base){ const k = artKey(a), n = names.get(k); if(!n || a.artist.length < n.length) names.set(k, a.artist); }   // el nombre más corto es el del artista sin invitados
+  const arts = tally(artKey).sort((a,b) => b[1] - a[1] || byName(names.get(a[0]), names.get(b[0]))).slice(0,10);
+  const played = base.filter(a => a.times).sort((a,b) => b.times - a.times || b.last - a.last), total = played.reduce((s,a) => s + a.times, 0), top = played.slice(0,10), times = n => n + (n === 1 ? " vez" : " veces");
+  const heardN = Object.fromEntries(tally(a => a.hear)), tagsN = tally(a => a.tags).sort(most), stars = [5,4,3,2,1,0].map(n => [n ? (n === 5 ? "5" : "e" + n) : "e0", base.filter(a => a.stars === n).length]);
+  box.replaceChildren(
+    group("Tu colección", discs(base.length) + ". Al tocar una barra, el muro muestra esos discos.",
+      panel("Por década", part("d", tally(decade).sort((a,b) => a[0].localeCompare(b[0])), k => fDec = k, decadeName)),
+      panel("Por género", part("g", tally(a => a.gr).sort((a,b) => (a[0] === NOGEN) - (b[0] === NOGEN) || most(a,b)), k => fGen = k)),
+      panel("Artistas con más discos", part("a", arts, k => { $("q").value = names.get(k); onlyArt = {k, n:$("q").value}; }, k => names.get(k)))),
+    group("Tus escuchas", "Cuenta lo que se pone con “Reproducir” desde la app.",
+      panel("Puestos y olvidados", part("h", ["escuchados","nunca","olvidados"].map(k => [k, heardN[k] || 0]), k => fHear = k, k => k === "escuchados" ? "Puestos" : hearNames[k], base.length), "Olvidado: ni guardado ni puesto en los últimos 3 meses."),
+      panel("Los más escuchados", top.map(a => bar("p" + a.id, a.name, a.artist, a.times, top[0].times, times(a.times) + ". Abrir el álbum", times(a.times), () => openAlbum(a))),
+        total ? "En total, " + (total === 1 ? "pusiste un disco 1 vez." : "pusiste discos " + times(total) + ".") : "Todavía no hay datos. La cuenta empieza con el próximo disco que pongas.")),
+    group("Tus puntajes y etiquetas", "Un disco puede tener varias etiquetas.",
+      panel("Por puntaje", part("r", stars, k => fRate = k, k => k === "e0" ? "Sin puntaje" : "★".repeat(k === "5" ? 5 : +k[1]))),
+      panel("Por etiqueta", part("t", tagsN, k => fTag = k), tagsN.length ? "" : "Todavía no hay etiquetas. Se agregan al abrir un disco.")));
+  if(had){ const b = [...box.querySelectorAll(".bar")].find(b => b.dataset.k === had); if(b) b.focus({preventScroll:true}); }
+}
+
 /* ---------- pantalla: Mac, iPad o iPhone ---------- */
 const PHONE = matchMedia("(max-width:640px)"), TOUCH = matchMedia("(any-pointer:coarse)");
 /* En pantallas táctiles algunas piezas cambian de lugar. Se mueven de verdad, y no solo a la vista, para que VoiceOver y el teclado sigan el mismo orden. */
+/* Cada lista ocupa lo que mide su texto, no lo que mide su opción más larga. */
+const ruler = document.createElement("canvas").getContext("2d");
+function fit(s){ const o = s.selectedOptions[0], c = getComputedStyle(s); if(!o) return; ruler.font = c.fontWeight + " " + c.fontSize + " " + c.fontFamily; s.style.width = Math.min(230, Math.ceil(ruler.measureText(o.textContent).width) + 45) + "px"; }
+const fitAll = () => ["sD","sG","sT","sR","sH","sort"].forEach(i => fit($(i)));
 function layout(){
   const phone = PHONE.matches, compact = phone || TOUCH.matches;
-  if(phone){ $("sum").prepend($("count")); $("sum").append($("clr"), $("sort"), $("gen")); $("fW").append($("sH"), $("fS")); }
-  else{ document.querySelector("header>div").append($("count")); $("ord").append($("clr"), $("sort")); $("sR").after($("sH")); $("filters").append($("fS"), $("gen")); }
+  phone ? $("filters").prepend($("count")) : document.querySelector("header>div").append($("count")); fitAll();
   const acts = $("aPlay").parentNode; compact ? $("aM").after(acts) : $("aH").append(acts);   // con el iPad acostado, Reproducir tiene que quedar a la vista
   (phone ? $("aB") : compact ? $("aH") : acts).append($("aRm"));
   compact ? $("album").prepend($("aX")) : $("album").append($("aX"));
@@ -1451,13 +1553,13 @@ async function fill(){
   filling = false;
 }
 async function openAlbum(a, random){
-  keepNote(); current = a; fromRandom = !!random;
+  hideStats(); keepNote(); current = a; fromRandom = !!random;
   $("aT").textContent = a.name; $("aA").textContent = a.artist;
   $("aM").textContent = meta(a); $("aI").src = a.l || a.s; spotifyLink("aLink", "aWeb", a); $("aLink").hidden = demo; $("aAgain").hidden = !random;
   $("aL").replaceChildren(); $("aW").hidden = true; showWiki(null); $("gEd").hidden = $("tEd").hidden = $("scE").hidden = $("plE").hidden = true;
   hearKeep = {id:a.id, last:lastOf(a)}; if(hearNew){ hearNew = false; render(); }
   if(!recOf(a)){ clearFilters(); if(!inUse().includes(a)){ const k = a.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); } render(); }
-  if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; if(!(history.state && history.state.album)) history.pushState({album:1}, ""); }
+  if(!isOpen){ isOpen = true; paint(null); $("album").hidden = false; const s = history.state; if(!(s && s.album)) history[s && s.stats ? "replaceState" : "pushState"]({album:1}, ""); }
   a.last = lastOf(a); showGenre(); showTags(); showRate(); showHeard(); place(); $("aPlay").focus({preventScroll:true});
   (TOUCH.matches && innerHeight < 500 ? $("album") : recOf(a)).scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
   tint(a.s).then(c => { if(current.id === a.id) paint(c); });
@@ -1647,7 +1749,7 @@ function demoData(){
 
 /* ---------- arranque ---------- */
 function showSetup(msg){
-  clearTimeout(pt); document.querySelectorAll("dialog[open]").forEach(d => d.close()); closeAlbum();
+  clearTimeout(pt); document.querySelectorAll("dialog[open]").forEach(d => d.close()); closeAlbum(); closeStats();
   np = null; showNow(); $("app").hidden = true; $("setup").hidden = false; $("cid").value = clientId();
   const embedded = window.top !== window, ok = !embedded && (location.protocol === "https:" || location.hostname === "127.0.0.1");
   $("redir").value = ok ? REDIRECT : "Aparece al publicar la página";
@@ -1660,12 +1762,12 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; heard = {}; plist = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); [["d1",2],["d4",40],["d6",130],["d9",0]].forEach(([i,d]) => heard["al:" + i] = {v:new Date(Date.now() - d * 864e5).toISOString(), t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; heard = {}; plays = {}; plist = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); [["d1",2],["d4",40],["d6",130],["d9",0]].forEach(([i,d]) => heard["al:" + i] = {v:new Date(Date.now() - d * 864e5).toISOString(), t:1}); [["d1",6],["d4",3],["d6",1],["d9",9]].forEach(([i,n]) => plays["al:" + i + "|veces:2026-demo"] = {v:String(n), t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
 $("wall").onclick = e => { const b = e.target.closest(".rec"); if(!b) return; if(isOpen && current.id === b.dataset.id) closeAlbum(); else openAlbum(albums.find(a => a.id === b.dataset.id)); };
-$("q").oninput = () => { render(); if((PHONE.matches || TOUCH.matches) && !isOpen && scrollY) scrollTo(0,0); }; $("clr").onclick = e => { clearFilters(); render(); if(!e.detail) (PHONE.matches ? $("sort") : $("q")).focus(); };   // con teclado, el foco no se pierde al apagarse el botón
+$("q").oninput = () => { closeStats(0); render(); if((PHONE.matches || TOUCH.matches) && !isOpen && scrollY) scrollTo(0,0); }; $("clr").onclick = e => { clearFilters(); render(); if(!e.detail) (PHONE.matches ? $("sort") : $("q")).focus(); };   // con teclado, el foco no se pierde al apagarse el botón
  $("rand").onclick = randomAlbum; $("aAgain").onclick = randomAlbum;
 $("sort").value = prefs.sort; $("fBare").checked = prefs.bare; $("fEp").checked = prefs.ep; $("fComp").checked = prefs.comp;
 const pref = (id,k,p) => $(id).onchange = e => { prefs[k] = e.target[p]; store.set("prefs", prefs); render(); };
@@ -1691,7 +1793,8 @@ $("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); 
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
-addEventListener("popstate", () => { if(isOpen) hideAlbum(); });
+addEventListener("popstate", () => { if(isOpen) hideAlbum(); hideStats(); });
+$("tS").onclick = $("stO").onclick = openStats; $("tW").onclick = $("stX").onclick = () => closeStats();
 history.scrollRestoration = "manual";
 addEventListener("resize", () => { if(isOpen) place(); if(np) showNow(); });
 $("pp").onclick = () => control("pp"); $("next").onclick = () => control("next"); $("prev").onclick = () => control("prev");
