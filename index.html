@@ -297,7 +297,7 @@ input::placeholder{color:var(--soft);opacity:1}#tI::placeholder,#scI::placeholde
 .menu{color:var(--ink)}#mI{display:none}
 #more.due summary::after{content:"";width:9px;height:9px;border-radius:50%;background:#e5532a;margin-left:7px}
 #now{background:var(--deck);color:var(--ondeck);border:0;box-shadow:none}#now small{color:inherit;opacity:.8}#prog{background:#f28482}
-#now .like[aria-pressed=true]{color:#f28482}#now :focus-visible{outline-color:#f2a71b}
+#now .like[aria-pressed=true]{color:#f28482}#now .like.unk{opacity:.45}#now :focus-visible{outline-color:#f2a71b}
 .solid{border-color:transparent}
 /* Una sola fila de filtros */
 #filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px var(--pad) 0}
@@ -527,6 +527,7 @@ async function api(path, opt = {}, tries = 0){
   if(r.status === 401 && !opt.force) return api(path, {...opt, force:true}, tries);
   if(r.status === 429){
     const after = Number(r.headers.get("Retry-After")), s = after || 5 * (tries + 1), quota = /QUOTA_EXCEEDED/.test(await r.text().catch(() => ""));
+    if(quota) likePause = Date.now() + (after || 900) * 1000;   // sin cuota, los Me gusta tampoco se preguntan
     if(quota) throw Object.assign(new Error("Se alcanzó el límite de pedidos de Spotify. Probar de nuevo " + (!after ? "más tarde." : "en " + (after < 5400 ? Math.ceil(after/60) + " minutos." : Math.round(after/3600) + " horas."))), {quota:true, after});
     if(tries < 3 && s <= 30){ await wait(s * 1000); return api(path, opt, tries + 1); }
     throw new Error("Spotify limitó los pedidos por un rato. Probar de nuevo más tarde.");
@@ -987,7 +988,7 @@ async function addAlbum(a, b){
 /* ---------- quitar de la biblioteca ---------- */
 let rmA = null, rmGo = null;   // el mismo cuadro sirve para quitar un álbum y para pedir el permiso de "Me gusta"
 function askLike(t){
-  rmGo = () => login({like:{uri:t.uri, name:t.name}, al:isOpen ? current.id : ""});
+  rmGo = () => login({like:{uri:t.uri, name:t.name, duration_ms:t.duration_ms, artists:(t.artists || []).slice(0,1).map(x => ({name:x.name}))}, al:isOpen ? current.id : ""});
   $("rT").textContent = "Permiso para “Me gusta”"; $("rP").textContent = "Para cambiar tus canciones de Me gusta, Spotify pide un permiso. Se da una sola vez en cada equipo.";
   $("rGo").textContent = "Dar permiso"; $("rGo").classList.remove("danger"); $("rGo").disabled = $("rNo").disabled = false;
   if(!$("rm").open) $("rm").showModal(); $("rNo").focus();
@@ -1630,35 +1631,69 @@ function randomAlbum(){
 
 /* ---------- "Me gusta" en la canción que suena ---------- */
 const liked = new Map(), likeAt = new Map(), likeBusy = new Set();   // estado por canción; hora del último cambio hecho acá; pedidos en curso
-let likeWarned = false, likeNow = "";
-const likeRead = new Map();   // cuándo se leyó cada una: no se vuelve a preguntar por 10 minutos
+let likeWarned = false, likeNow = "", likePause = 0;
+const likeRead = new Map();   // cuándo se leyó cada una: no se vuelve a preguntar por 1 minuto
 const likeable = uri => demo || /^spotify:track:/.test(uri || "");
+/* Spotify responde por el código exacto, y la misma canción tiene otro en cada edición (sencillo, álbum, reedición).
+   Por eso se guarda la lista de Me gusta en el equipo y se compara artista, título y duración: l = [[código, clave, ms]]. */
+let favs = store.get("fav") || {t:0, done:false, l:[]}, favBusy = false;
+const favKey = t => plain(((t.artists || [])[0] || {}).name || "") + "|" + songKey(t.name) + (/\b(live|en vivo|ao vivo)\b/i.test(t.name) ? "|vivo" : "");
+function sameAs(t){
+  if(demo || !t.duration_ms || !(t.artists || []).length) return []; const k = favKey(t);
+  return favs.l.filter(f => f[1] === k && Math.abs(f[2] - t.duration_ms) <= 2000).map(f => "spotify:track:" + f[0]).filter(u => u !== t.uri).slice(0, 39);
+}
+const isLiked = t => liked.has(t.uri) ? liked.get(t.uri) : favs.l.some(f => "spotify:track:" + f[0] === t.uri) || sameAs(t).length ? true : undefined;   // undefined = todavía no se sabe
+const favDrop = us => { favs.l = favs.l.filter(f => !us.includes("spotify:track:" + f[0])); store.set("fav", favs); };
+const favAdd = ts => { const has = new Set(favs.l.map(f => f[0])); for(const t of ts) if(/^spotify:track:/.test(t.uri) && t.duration_ms && !has.has(t.uri.slice(14))) favs.l.push([t.uri.slice(14), favKey(t), t.duration_ms]); store.set("fav", favs); };
+/* La primera vez lee toda la lista, de a 50 y sin apuro; si se corta, sigue desde ahí. Después alcanza con lo nuevo, que viene primero. */
+async function readFavs(){
+  if(demo || favBusy || Date.now() < likePause || (favs.done && Date.now() - favs.t < 3600e3)) return; favBusy = true;
+  const mine = favs, known = favs.done && new Set(favs.l.map(f => f[0]));
+  try{
+    for(let o = favs.done ? 0 : favs.o || 0; ; o += 50){
+      const p = await api("/me/tracks?limit=50&offset=" + o); if(mine !== favs || demo || !p || !p.items) return;
+      const ts = p.items.map(i => i && i.track).filter(t => t && t.uri); if(!known) favs.o = o + 50; favAdd(ts);
+      if(!p.next || (known && ts.some(t => known.has(t.uri.slice(14))))) break;
+      await wait(1000);
+    }
+    favs.done = true; favs.t = Date.now(); store.set("fav", favs);
+  }catch{}   // sin aviso: el corazón sigue andando con la pregunta exacta
+  finally{ favBusy = false; const t = np && np.item; if(t && liked.get(t.uri) === false && sameAs(t).length){ likeRead.delete(t.uri); loadLike(t); } showLikes(); }
+}
 function showLikes(){
   const t = np && np.item, n = $("nLike"); n.hidden = !(t && likeable(t.uri)); if(t) n.dataset.like = t.uri;
-  const on = !!t && liked.get(t.uri) === true; n.setAttribute("aria-pressed", on); n.setAttribute("aria-label", "Me gusta: " + (t ? t.name : "")); n.title = on ? "Quitar de Me gusta" : "Agregar a Me gusta";
+  const v = t ? isLiked(t) : false, on = v === true; n.classList.toggle("unk", v === undefined && !demo); n.setAttribute("aria-pressed", on); n.setAttribute("aria-label", "Me gusta: " + (t ? t.name : "")); n.title = on ? "Quitar de Me gusta" : "Agregar a Me gusta";
 }
-/* Lee de a 40, el máximo de Spotify. Lo que se tocó acá en el último minuto manda sobre la lectura. */
-async function loadLikes(uris){
-  if(demo) return;
-  uris = [...new Set(uris)].filter(u => likeable(u) && !(Date.now() - likeRead.get(u) < 600000)); const t0 = Date.now();
+/* Un solo pedido por canción: pregunta por la que suena y por sus otras ediciones guardadas. Lo que se tocó acá en el último minuto manda sobre la lectura. */
+async function loadLike(t, own){   // own: la pide el propio toque
+  const u = t.uri; if(demo || !likeable(u) || Date.now() < likePause || Date.now() - likeRead.get(u) < 60000) return; const t0 = Date.now();
   try{
-    for(let i = 0; i < uris.length; i += 40){
-      const c = uris.slice(i, i + 40), r = await api("/me/library/contains?uris=" + encodeURIComponent(c.join(",")));
-      c.forEach((u,k) => { likeRead.set(u, t0); if(!likeBusy.has(u) && !((likeAt.get(u) || 0) > t0 - 60000)) liked.set(u, r[k] === true); });
-      showLikes();
-    }
-  }catch(e){ if(e.expired) return fail(e); if(!likeWarned){ likeWarned = true; toast("No se pudo leer qué canciones ya están en Me gusta. El corazón puede aparecer vacío."); } }
+    const c = [u, ...sameAs(t)], r = await api("/me/library/contains?uris=" + encodeURIComponent(c.join(",")));
+    if(!Array.isArray(r)) throw new Error("Respuesta inesperada.");
+    likeRead.set(u, t0); if((likeBusy.has(u) && !own) || (likeAt.get(u) || 0) > t0 - 60000) return;
+    liked.set(u, r.includes(true)); const no = c.filter((x,k) => r[k] !== true); if(favs.l.some(f => no.includes("spotify:track:" + f[0]))) favDrop(no);
+    showLikes();
+  }catch(e){
+    if(e.expired) return fail(e);
+    if(!e.quota && !(e.status < 500) && likeNow === u) likeNow = "";   // falla pasajera: prueba de nuevo en la próxima consulta
+    if(!likeWarned && isLiked(t) === undefined){ likeWarned = true; toast("No se pudo leer si esta canción ya está en Me gusta. Motivo: " + e.message); }
+  }
 }
 async function toggleLike(t){
-  const u = t.uri, on = liked.get(u) !== true;   // si no se sabe el estado, agrega: nunca quita a ciegas
-  if(likeBusy.has(u)) return;
+  const u = t.uri; if(likeBusy.has(u)) return;
   if(!canAdd()) return askLike(t);
-  const was = liked.get(u); likeBusy.add(u); liked.set(u, on); showLikes();
+  likeBusy.add(u);
+  if(isLiked(t) === undefined && !demo){   // no se sabe: pregunta antes, para no repetir el Me gusta
+    await loadLike(t, true);
+    if(isLiked(t) === true){ likeBusy.delete(u); showLikes(); return toast("“" + t.name + "” ya está en Me gusta."); }
+  }
+  const was = liked.get(u), on = isLiked(t) !== true;   // si no se pudo saber, agrega: nunca quita a ciegas
+  const us = on ? [u] : [u, ...sameAs(t)]; liked.set(u, on); showLikes();
   try{
-    if(!demo) await api("/me/library?uris=" + encodeURIComponent(u), {method:on ? "PUT" : "DELETE"});
-    likeAt.set(u, Date.now()); if(!on) toast("“" + t.name + "” ya no está en Me gusta.");
+    if(!demo) await api("/me/library?uris=" + encodeURIComponent(us.join(",")), {method:on ? "PUT" : "DELETE"});
+    likeAt.set(u, Date.now()); if(!demo) on ? favAdd([t]) : favDrop(us); if(!on) toast("“" + t.name + "” ya no está en Me gusta.");
   }catch(e){
-    liked.set(u, was);
+    was === undefined ? liked.delete(u) : liked.set(u, was);
     if(e.status === 403 && /scope/i.test(e.message)){ const k = store.get("tok"); if(k){ k.s = ""; store.set("tok", k); } askLike(t); } else fail(e);
   }finally{ likeBusy.delete(u); showLikes(); }
 }
@@ -1703,7 +1738,7 @@ function showNow(){
   const u = img(al.images || t.images, 64); if($("nArt").src !== u) $("nArt").src = u;
   $("ppi").setAttribute("d", np.is_playing ? PAUSE : PLAY); $("pp").setAttribute("aria-label", np.is_playing ? "Pausar" : "Reproducir");
   mark(); showLikes(); tick();
-  if(t.uri !== likeNow){ likeNow = t.uri; loadLikes([t.uri]); }
+  if(t.uri !== likeNow){ likeNow = t.uri; loadLike(t); }
 }
 let asked = 0;
 function tick(){
@@ -1788,8 +1823,8 @@ $("more").ontoggle = () => { if($("more").open) showDup(); };
 $("uOpen").onclick = () => { $("more").open = false; $("dup").showModal(); $("uL").scrollTop = 0; showDup(); $("uT").focus(); }; $("uX").onclick = () => $("dup").close();
 $("plO").onclick = () => { $("more").open = false; openPl(); }; $("plX").onclick = () => $("pl").close(); $("plP").onclick = () => login({pl:""});
 $("plB").onclick = editSong; $("plG").onclick = useSong;
-$("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync(); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
+$("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync().then(() => { favs.t = 0; return readFavs(); }); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("fav"); favs = {t:0, done:false, l:[]}; store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
@@ -1799,7 +1834,7 @@ history.scrollRestoration = "manual";
 addEventListener("resize", () => { if(isOpen) place(); if(np) showNow(); });
 $("pp").onclick = () => control("pp"); $("next").onclick = () => control("next"); $("prev").onclick = () => control("prev");
 $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, a = albums.find(x => x.id === id); a ? openAlbum(a) : toast("Este álbum no está en la biblioteca."); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(np && np.item) loadLikes([np.item.uri]); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(np && np.item) loadLike(np.item); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
 
 (async () => {
   const p = new URLSearchParams(location.search); let back, note;
@@ -1826,7 +1861,8 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
   else if(back && back.like){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); if(!note && canAdd()) toggleLike(back.like).then(() => { if(liked.get(back.like.uri)) toast("“" + back.like.name + "” ya está en Me gusta."); }); }
   if(note) toast(note);
   // Una biblioteca guardada por la versión anterior no trae los artistas: se vuelve a leer.
-  if(!lib || lib.a.some(a => !a.ids) || !store.get("trk")) sync(); else if(Date.now() - lib.t > 3600e3) sync(false); else moreGenres();
+  if(!lib || lib.a.some(a => !a.ids) || !store.get("trk")) await sync(); else if(Date.now() - lib.t > 3600e3) await sync(false); else moreGenres();
+  readFavs();
 })();
 </script>
 </body>
