@@ -389,6 +389,7 @@ header>div:first-child{white-space:nowrap}
         <div id="gen" hidden><span id="genT" role="status"></span><button class="ctl" id="genB">Buscar en MusicBrainz</button></div>
         <button id="stO">Estadísticas</button>
         <a id="dsO" href="descubrir.html">Descubrir</a>
+        <button id="wO">Dónde reproducir</button>
         <button id="plO">Playlists por etiqueta</button>
         <button id="uOpen">Duplicados<span id="nDup"></span></button>
         <button id="sync">Actualizar biblioteca</button>
@@ -1705,27 +1706,41 @@ async function toggleLike(t){
 }
 
 /* ---------- reproducción ---------- */
-async function play(a, pos = 0, device){
+/* Dónde suena: si Spotify está activo en un equipo, ahí. Si no, en el último que se eligió en este navegador. Solo pregunta si no hay ninguno de los dos.
+   Se guarda también en la pestaña, por si el espacio del navegador está lleno. Álbumes y Descubrir comparten esta elección. */
+const lastDev = () => { let s = null; try{ s = JSON.parse(sessionStorage.getItem("alb.sal")); }catch{} const l = store.get("sal"); return s && (!l || s.t > l.t) ? s : l; };
+function keepDev(d){ const v = {id:d.id, n:d.name, t:Date.now()}; store.set("sal", v); try{ sessionStorage.setItem("alb.sal", JSON.stringify(v)); }catch{} }
+const usable = async () => (await api("/me/player/devices")).devices.filter(d => d.id && !d.is_restricted);
+function chosen(ds){ const l = lastDev(); return l && (ds.find(d => d.id === l.id) || ds.find(d => d.name === l.n)); }
+const goesTo = d => toast("Suena en " + d.name + ". Para cambiarlo: Más, Dónde reproducir.");
+async function where(){   // desde el menú: elegir el equipo sin poner un disco
+  $("more").open = false; try{ pick(null, 0, await usable()); }catch(e){ fail(e); }
+}
+async function setDev(d, ds){
+  try{ if(ds.some(x => x.is_active && x.id !== d.id)){ await api("/me/player", {method:"PUT", body:{device_ids:[d.id]}}); setTimeout(poll, 900); } keepDev(d); $("devs").close(); toast("Desde ahora suena en " + d.name + "."); }catch(e){ $("devs").close(); fail(e); }
+}
+async function play(a, pos = 0, picked){
   if(demo){ np = {is_playing:true, progress_ms:0, item:{name:a.tracks[pos].name, uri:a.tracks[pos].uri, duration_ms:a.tracks[pos].ms, album:{id:a.id, images:[{url:a.s}]}, artists:[{name:a.artist}]}}; npAt = Date.now(); showNow(); if(!pos) setHeard(a); return; }
+  let dev = picked, ds = [], told = false;
   try{
-    if(!device){
-      const ds = (await api("/me/player/devices")).devices.filter(d => d.id && !d.is_restricted), act = ds.find(d => d.is_active);
-      if(!act && ds.length !== 1) return pick(a,pos,ds);
-      device = (act || ds[0]).id;
+    if(!dev){
+      ds = await usable(); const act = ds.find(d => d.is_active), last = chosen(ds);
+      dev = act || last || (ds.length === 1 ? ds[0] : null); if(!dev) return pick(a,pos,ds); told = !act && !!last && ds.length > 1;
     }
-    const q = "device_id=" + encodeURIComponent(device);
+    const q = "device_id=" + encodeURIComponent(dev.id);
     await api("/me/player/play?" + q, {method:"PUT", body:{context_uri:a.uri, offset:{position:pos}, position_ms:0}});
+    if(picked) keepDev(picked); else if(told) goesTo(dev);
     setHeard(a);
     await api("/me/player/shuffle?state=false&" + q, {method:"PUT"}).catch(() => {});  // siempre en orden
     if($("devs").open) $("devs").close();
     setTimeout(poll, 900);
-  }catch(e){ if(e.status === 404) pick(a,pos,[]); else fail(e); }
+  }catch(e){ if(e.status === 404) pick(a,pos,ds.filter(d => d !== dev)); else fail(e); }
 }
 function pick(a,pos,ds){
   $("dT").textContent = ds.length ? "¿Dónde reproducir?" : "Spotify no está abierto";
-  $("dP").textContent = ds.length ? "Spotify está disponible en estos equipos." : "Abrir Spotify en el celular, la computadora o un parlante, y buscar de nuevo.";
-  $("dL").replaceChildren(...ds.map(d => { const b = el("button",null,d.name); b.onclick = () => play(a,pos,d.id); return b; }));
-  spotifyLink("dA", "dWeb", a); $("dRe").onclick = () => play(a,pos);
+  $("dP").textContent = ds.length ? "Elige una vez. La próxima suena directo ahí, salvo que Spotify ya esté activo en otro equipo." : "Abrir Spotify en el celular, la computadora o un parlante, y buscar de nuevo.";
+  $("dL").replaceChildren(...ds.map(d => { const b = el("button",null,d.name); b.onclick = () => a ? play(a,pos,d) : setDev(d,ds); return b; }));
+  $("dA").hidden = !a; if(a) spotifyLink("dA", "dWeb", a); else $("dWeb").hidden = true; $("dRe").onclick = () => a ? play(a,pos) : where();
   if(!$("devs").open) $("devs").showModal();
 }
 let pt;
@@ -1827,10 +1842,11 @@ $("scE").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editNot
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") keepNote(); }); addEventListener("pagehide", keepNote);
 $("more").ontoggle = () => { if($("more").open) showDup(); };
 $("uOpen").onclick = () => { $("more").open = false; $("dup").showModal(); $("uL").scrollTop = 0; showDup(); $("uT").focus(); }; $("uX").onclick = () => $("dup").close();
+$("wO").onclick = () => demo ? toast("En la demo no se reproduce en Spotify.") : where();
 $("plO").onclick = () => { $("more").open = false; openPl(); }; $("plX").onclick = () => $("pl").close(); $("plP").onclick = () => login({pl:""});
 $("plB").onclick = editSong; $("plG").onclick = useSong;
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync().then(() => { favs.t = 0; return readFavs(); }); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("fav"); favs = {t:0, done:false, l:[]}; store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("fav"); store.del("sal"); try{ sessionStorage.removeItem("alb.sal"); }catch{} favs = {t:0, done:false, l:[]}; store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
