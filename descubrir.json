@@ -1,0 +1,576 @@
+{
+ "version": 1,
+ "semanas": [
+  {
+   "id": "2026-12-30",
+   "nombre": "Semana de prueba",
+   "nota": "",
+   "discos": [
+    {
+     "id": "0AePRMHymMl4oHBb5EuGiV",
+     "sec": "anio",
+     "artista": "Aldous Harding",
+     "nombre": "Train on the Island",
+     "anio": 2026,
+     "genero": "Folk, art pop",
+     "img": "https://i.scdn.co/image/ab67616d00001e0273870381d130b608e2deb080",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b27373870381d130b608e2deb080",
+     "resena": "Quinto disco de la neozelandesa, grabado en Gales con John Parish. Canciones de pocos elementos y una voz que cambia de personaje de un tema a otro.",
+     "porque": "Comparte con Big Thief y Cate Le Bon el gusto por el folk que se sale del molde.",
+     "fuente": "NPR, puesto 11 de 2026 (7 dic 2026). También en la lista anual de NME.",
+     "critica": {
+      "resumen": "Casi todos lo ponen entre lo mejor de su carrera y destacan cómo usa la voz. El reparo que se repite es que cuesta entrar: las letras son crípticas y no busca agradar.",
+      "cita": {
+       "t": "the best album of her career so far",
+       "m": "Pitchfork",
+       "u": "https://pitchfork.com/reviews/albums/aldous-harding-train-on-the-island/"
+      },
+      "medios": [
+       {
+        "m": "Pitchfork",
+        "p": "9.0/10",
+        "u": "https://pitchfork.com/reviews/albums/aldous-harding-train-on-the-island/"
+       },
+       {
+        "m": "Paste",
+        "p": "A−",
+        "u": "https://www.pastemagazine.com/music/aldous-harding/aldous-harding-train-on-the-island-album-review"
+       },
+       {
+        "m": "DIY",
+        "p": "4/5",
+        "u": "https://diymag.com/review/album/aldous-harding-train-on-the-island"
+       },
+       {
+        "m": "Far Out",
+        "p": "3.5/5",
+        "u": "https://faroutmagazine.co.uk/aldous-harding-train-on-the-island-album-review/"
+       }
+      ],
+      "promedio": {
+       "v": "87",
+       "de": 100,
+       "m": "Metacritic",
+       "u": "https://en.wikipedia.org/wiki/Train_on_the_Island"
+      }
+     },
+     "allmusic": "https://www.allmusic.com/album/train-on-the-island-mw0004776698",
+     "allmusicTexto": "AllMusic",
+     "min": 39,
+     "principal": true
+    },
+    {
+     "id": "2VDn7Y8xO8c09edBK3waKj",
+     "sec": "anio",
+     "artista": "The Twilight Sad",
+     "nombre": "It's the Long Goodbye",
+     "anio": 2026,
+     "genero": "Post-punk, shoegaze",
+     "img": "https://i.scdn.co/image/ab67616d00001e02ea15c017e0d438ed3d475e5d",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b273ea15c017e0d438ed3d475e5d",
+     "resena": "Primer disco de los escoceses en siete años, con Robert Smith de The Cure como invitado. Habla de pérdida, con guitarras muy fuertes y una voz sin filtro.",
+     "porque": "Está cerca de The National y Fontaines D.C.",
+     "fuente": "Album of the Year, 86 puntos en 14 reseñas (30 dic 2026).",
+     "critica": {
+      "resumen": "Coinciden en que es de lo mejor del grupo, y valoran que el dolor suene honesto y no pose. Avisan que es un disco intenso y oscuro de punta a punta.",
+      "cita": {
+       "t": "As vulnerable as it is ferocious",
+       "m": "Clash",
+       "u": "https://www.clashmusic.com/reviews/the-twilight-sad-its-the-long-goodbye/"
+      },
+      "medios": [
+       {
+        "m": "Clash",
+        "p": "9/10",
+        "u": "https://www.clashmusic.com/reviews/the-twilight-sad-its-the-long-goodbye/"
+       },
+       {
+        "m": "Sputnikmusic",
+        "p": "4.5/5",
+        "u": "https://www.sputnikmusic.com/album/539523/the-twilight-sad-its-the-long-goodbye/"
+       },
+       {
+        "m": "Treble",
+        "p": "",
+        "u": "https://www.treblezine.com/the-twilight-sad-its-the-long-goodbye-review/"
+       }
+      ],
+      "promedio": {
+       "v": "86",
+       "de": 100,
+       "m": "Metacritic",
+       "u": "https://www.metacritic.com/music/its-the-long-goodbye/the-twilight-sad"
+      }
+     },
+     "allmusic": "https://www.allmusic.com/album/mw0004751640",
+     "allmusicTexto": "AllMusic",
+     "principal": true
+    },
+    {
+     "id": "24cxezS5U9YTFapgKpYG16",
+     "sec": "anio",
+     "artista": "This Is Lorelei",
+     "nombre": "The Singer in My Band",
+     "anio": 2026,
+     "genero": "Indie, country, folk",
+     "img": "https://i.scdn.co/image/ab67616d00001e02c456875e0df6d8195f4b5545",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b273c456875e0df6d8195f4b5545",
+     "resena": "Nate Amos deja la electrónica y se acerca al country y al bluegrass, con su padre en el banjo. Canciones cortas, melódicas y con humor seco.",
+     "porque": "Va por el lado de Wilco y Phosphorescent.",
+     "fuente": "Lista anual de NME y favoritos 2026 de AllMusic (dic 2026).",
+     "critica": {
+      "resumen": "Lo ven como su trabajo más parejo y mejor escrito. A cambio, es menos sorprendente que los anteriores, y a alguno le suena demasiado conocido.",
+      "cita": {
+       "t": "his most fully realised and assured",
+       "m": "NME",
+       "u": "https://www.nme.com/?p=3967539"
+      },
+      "medios": [
+       {
+        "m": "AllMusic",
+        "p": "4.5/5",
+        "u": "https://www.allmusic.com/album/the-singer-in-my-band-mw0004839631"
+       },
+       {
+        "m": "Stereogum",
+        "p": "Disco de la semana",
+        "u": "https://stereogum.com/2510281/album-of-the-week-this-is-lorelei-the-singer-in-my-band/reviews/album-of-the-week"
+       },
+       {
+        "m": "PopMatters",
+        "p": "",
+        "u": "https://www.popmatters.com/this-is-lorelei-inger-in-my-band"
+       },
+       {
+        "m": "Spectrum Culture",
+        "p": "",
+        "u": "https://spectrumculture.com/2026/09/13/this-is-lorelei-the-singer-in-my-band-review/"
+       }
+      ]
+     },
+     "allmusic": "https://www.allmusic.com/album/the-singer-in-my-band-mw0004839631",
+     "allmusicTexto": "AllMusic",
+     "min": 35
+    },
+    {
+     "id": "6U0M6Tp6DMGduBdp5rVzqe",
+     "sec": "anio",
+     "artista": "Ed O'Brien",
+     "nombre": "Blue Morpho",
+     "anio": 2026,
+     "genero": "Art rock, folk",
+     "img": "https://i.scdn.co/image/ab67616d00001e023c408a82f600f91aec07a3c9",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b2733c408a82f600f91aec07a3c9",
+     "resena": "Segundo disco solista del guitarrista de Radiohead y el primero con su nombre. Siete temas largos y tranquilos, con cuerdas y guitarras.",
+     "porque": "Por Radiohead y por el lado más calmo de Pink Floyd.",
+     "fuente": "Metacritic, 86/100 (30 dic 2026).",
+     "critica": {
+      "resumen": "Gusta por cálido, paciente y personal, muy lejos de un proyecto de relleno. Los más fríos creen que tiene clima de sobra, pero no llega a dejar una marca fuerte.",
+      "cita": {
+       "t": "as adventurous, curious, and open-armed as the man himself",
+       "m": "Paste",
+       "u": "https://www.pastemagazine.com/music/ed-obrien/ed-obrien-blue-morpho-album-review"
+      },
+      "medios": [
+       {
+        "m": "Paste",
+        "p": "B+",
+        "u": "https://www.pastemagazine.com/music/ed-obrien/ed-obrien-blue-morpho-album-review"
+       },
+       {
+        "m": "Spectrum Culture",
+        "p": "80%",
+        "u": "https://spectrumculture.com/2026/06/04/ed-obrien-blue-morpho-review/"
+       },
+       {
+        "m": "Far Out",
+        "p": "3.5/5",
+        "u": "https://faroutmagazine.co.uk/ed-obrien-blue-morpho-album-review/"
+       },
+       {
+        "m": "NME",
+        "p": "",
+        "u": "https://www.nme.com/reviews/album/ed-obrien-blue-morpho-review-radiohead-3946323"
+       }
+      ],
+      "promedio": {
+       "v": "86",
+       "de": 100,
+       "m": "Metacritic",
+       "u": "https://www.metacritic.com/music/blue-morpho/ed-obrien"
+      }
+     },
+     "allmusic": "https://www.allmusic.com/album/blue-morpho-mw0004784187",
+     "allmusicTexto": "AllMusic",
+     "min": 38
+    },
+    {
+     "id": "3kCxfYCFJa92OQpkRSli2Y",
+     "sec": "cinco",
+     "artista": "Cassandra Jenkins",
+     "nombre": "An Overview on Phenomenal Nature",
+     "anio": 2021,
+     "genero": "Folk, ambient",
+     "img": "https://i.scdn.co/image/ab67616d00001e02635114909687e3028fb17ca6",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b273635114909687e3028fb17ca6",
+     "resena": "Folk de Nueva York con saxos, grabaciones de la calle y charlas con desconocidos. Siete canciones serenas sobre seguir adelante, producidas por Josh Kaufman.",
+     "porque": "Tiene la calma de Sharon Van Etten y Big Thief en sus momentos más quietos.",
+     "fuente": "Metacritic, 87/100 (30 dic 2026).",
+     "critica": {
+      "resumen": "Celebran lo íntimo y lo bien grabado que está: parece que canta al lado. La duda de los menos convencidos es que a ratos se queda en el clima.",
+      "cita": {
+       "t": "a stunning work of impressionistic connections",
+       "m": "AllMusic",
+       "u": "https://www.allmusic.com/album/an-overview-on-phenomenal-nature-mw0003468898"
+      },
+      "medios": [
+       {
+        "m": "Pitchfork",
+        "p": "8.3/10",
+        "u": "https://en.wikipedia.org/wiki/An_Overview_on_Phenomenal_Nature"
+       },
+       {
+        "m": "Exclaim!",
+        "p": "8/10",
+        "u": "https://exclaim.ca/music/article/cassandra_jenkins_an_overview_on_phenomenal_nature_album_review"
+       },
+       {
+        "m": "Beats Per Minute",
+        "p": "79%",
+        "u": "https://beatsperminute.com/album-review-cassandra-jenkins-an-overview-on-phenomenal-nature/"
+       },
+       {
+        "m": "Sputnikmusic",
+        "p": "4/5",
+        "u": "https://www.sputnikmusic.com/album/389176/Cassandra-Jenkins-An-Overview-on-Phenomenal-Nature"
+       }
+      ],
+      "promedio": {
+       "v": "87",
+       "de": 100,
+       "m": "Metacritic",
+       "u": "https://en.wikipedia.org/wiki/An_Overview_on_Phenomenal_Nature"
+      }
+     },
+     "allmusic": "https://www.allmusic.com/album/an-overview-on-phenomenal-nature-mw0003468898",
+     "allmusicTexto": "AllMusic",
+     "min": 32
+    },
+    {
+     "id": "1hngVRZt95TrqPqXoJzQ4A",
+     "sec": "cinco",
+     "artista": "Weyes Blood",
+     "nombre": "And in the Darkness, Hearts Aglow",
+     "anio": 2022,
+     "genero": "Pop de cámara",
+     "img": "https://i.scdn.co/image/ab67616d00001e02db8ab490bcedb6e518c37e6e",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b273db8ab490bcedb6e518c37e6e",
+     "resena": "Quinto disco de Natalie Mering: baladas con cuerdas y coros que remiten a los setenta, con letras sobre la soledad de estos años.",
+     "porque": "Comparte la elegancia triste de Father John Misty y Fleet Foxes.",
+     "fuente": "Metacritic, 87/100 en 25 reseñas (30 dic 2026).",
+     "critica": {
+      "resumen": "Elogian la voz, los arreglos y que consuele sin esconder lo oscuro. La comparación con Titanic Rising, su disco anterior, aparece siempre, y no todos creen que lo supere.",
+      "cita": {
+       "t": "It may be dark, but Weyes Blood is still aglow.",
+       "m": "DIY",
+       "u": "https://diymag.com/review/album/weyes-blood-and-in-the-darkness-hearts-aglow-album-review"
+      },
+      "medios": [
+       {
+        "m": "Pitchfork",
+        "p": "8.4/10",
+        "u": "https://en.wikipedia.org/wiki/And_in_the_Darkness,_Hearts_Aglow"
+       },
+       {
+        "m": "MOJO",
+        "p": "4/5",
+        "u": "https://mojo4music.com/articles/new-music/weyes-blood-reviewed"
+       },
+       {
+        "m": "DIY",
+        "p": "4/5",
+        "u": "https://diymag.com/review/album/weyes-blood-and-in-the-darkness-hearts-aglow-album-review"
+       },
+       {
+        "m": "Sputnikmusic",
+        "p": "4/5",
+        "u": "https://www.sputnikmusic.com/album/436889/Weyes-Blood-And-In-The-Darkness-Hearts-Aglow"
+       }
+      ],
+      "promedio": {
+       "v": "87",
+       "de": 100,
+       "m": "Metacritic",
+       "u": "https://legacy.prod.metacritic.com/music/and-in-the-darkness-hearts-aglow/weyes-blood/details"
+      }
+     },
+     "allmusic": "https://www.allmusic.com/search/albums/Weyes%20Blood%20Hearts%20Aglow",
+     "allmusicTexto": "Buscar en AllMusic",
+     "min": 46
+    },
+    {
+     "id": "6ZbJKlwcSja0MbKg2dQQLJ",
+     "sec": "cinco",
+     "artista": "The Murder Capital",
+     "nombre": "Gigi's Recovery",
+     "anio": 2023,
+     "genero": "Post-punk",
+     "img": "https://i.scdn.co/image/ab67616d00001e023b9b780969d96ab053a323fa",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b2733b9b780969d96ab053a323fa",
+     "resena": "Segundo disco de este grupo de Dublín. Baja la furia del debut y suma texturas, teclados y canciones que crecen de a poco.",
+     "porque": "Son de la misma ciudad y la misma camada que Fontaines D.C.",
+     "fuente": "Metacritic, 85/100 (30 dic 2026).",
+     "critica": {
+      "resumen": "La mayoría aplaude el salto: más ambición y más matices que en el debut. Unos pocos lo ven como un disco de transición y extrañan la crudeza de antes.",
+      "cita": {
+       "t": "This is killer stuff from The Murder Capital",
+       "m": "Hot Press",
+       "u": "https://www.hotpress.com/music/album-review-the-murder-capital-gigis-recovery-22947282"
+      },
+      "medios": [
+       {
+        "m": "Hot Press",
+        "p": "9/10",
+        "u": "https://www.hotpress.com/music/album-review-the-murder-capital-gigis-recovery-22947282"
+       },
+       {
+        "m": "The Line of Best Fit",
+        "p": "9/10",
+        "u": "https://en.wikipedia.org/wiki/Gigi%27s_Recovery"
+       },
+       {
+        "m": "Sputnikmusic",
+        "p": "4/5",
+        "u": "https://www.sputnikmusic.com/album/431623/The-Murder-Capital-Gigis-Recovery"
+       },
+       {
+        "m": "NME",
+        "p": "",
+        "u": "https://www.nme.com/reviews/album/the-murder-capital-gigis-recovery-review-3383007"
+       }
+      ],
+      "promedio": {
+       "v": "85",
+       "de": 100,
+       "m": "Metacritic",
+       "u": "https://legacy.prod.metacritic.com/music/gigis-recovery/the-murder-capital/details"
+      }
+     },
+     "allmusic": "https://www.allmusic.com/album/gigis-recovery-mw0003805261",
+     "allmusicTexto": "AllMusic",
+     "min": 45
+    },
+    {
+     "id": "29HKbQ2pgXgElTnH66mFXK",
+     "sec": "cinco",
+     "artista": "Wednesday",
+     "nombre": "Bleeds",
+     "anio": 2025,
+     "genero": "Indie rock, country",
+     "img": "https://i.scdn.co/image/ab67616d00001e0279cc56467c944a260be5c2a9",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b27379cc56467c944a260be5c2a9",
+     "resena": "Sexto disco de la banda de Carolina del Norte: country con guitarras muy distorsionadas y letras llenas de historias de pueblo, crudas y graciosas.",
+     "porque": "MJ Lenderman toca la guitarra aquí, y ya tienes guardado su Manning Fireworks.",
+     "fuente": "Metacritic, 88/100 en 21 reseñas (30 dic 2026).",
+     "critica": {
+      "resumen": "Destacan las letras de Karly Hartzman y la mezcla de ruido y ternura. Más que un cambio, lo ven como la mejor versión de lo que ya hacían.",
+      "cita": {
+       "t": "their best yet and a contender for finest rock album of the year",
+       "m": "NPR",
+       "u": "https://www.npr.org/2025/09/22/nx-s1-5550130/wednesday-bleeds-album-review"
+      },
+      "medios": [
+       {
+        "m": "Pitchfork",
+        "p": "8.7/10",
+        "u": "https://anydecentmusic.com/review/14421/Wednesday-Bleeds.aspx"
+       },
+       {
+        "m": "Sputnikmusic",
+        "p": "4.7/5",
+        "u": "https://www.sputnikmusic.com/review/90083/Wednesday-Bleeds"
+       },
+       {
+        "m": "Far Out",
+        "p": "4/5",
+        "u": "https://faroutmagazine.co.uk/wednesday-bleeds-album-review/"
+       },
+       {
+        "m": "Exclaim!",
+        "p": "8/10",
+        "u": "https://musiccritic.com/wednesday/bleeds"
+       }
+      ],
+      "promedio": {
+       "v": "88",
+       "de": 100,
+       "m": "Metacritic",
+       "u": "https://legacy.prod.metacritic.com/music/bleeds/wednesday"
+      }
+     },
+     "allmusic": "https://www.allmusic.com/search/albums/Wednesday%20Bleeds",
+     "allmusicTexto": "Buscar en AllMusic"
+    },
+    {
+     "id": "07CZepJZT17AllXPFRvogL",
+     "sec": "antiguo",
+     "artista": "Prefab Sprout",
+     "nombre": "Steve McQueen",
+     "anio": 1985,
+     "genero": "Pop sofisticado",
+     "img": "https://i.scdn.co/image/ab67616d00001e02e40c4c9d5f19d2ab9886a534",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b273e40c4c9d5f19d2ab9886a534",
+     "resena": "Segundo disco del grupo inglés, producido por Thomas Dolby. Amores que salen mal, con acordes de jazz y un sonido muy pulido.",
+     "porque": "Por el lado melódico de Belle and Sebastian.",
+     "fuente": "NME, cuarto mejor disco de 1985, según Wikipedia (30 dic 2026).",
+     "critica": {
+      "resumen": "Con los años quedó como un clásico del pop inglés: letras inteligentes y melodías que emocionan. En su momento, a algunos les pareció demasiado frío y pulcro.",
+      "cita": {
+       "t": "intelligence and heartstopping melodies",
+       "m": "NME",
+       "u": "https://www.nme.com/photos/50-albums-released-in-1985-that-still-sound-great-today-1432721"
+      },
+      "medios": [
+       {
+        "m": "Pitchfork",
+        "p": "8.6/10",
+        "u": "https://pitchfork.com/reviews/albums/10562-steve-mcqueen-deluxe-edition/"
+       },
+       {
+        "m": "MOJO",
+        "p": "4/5",
+        "u": "https://www.pressreader.com/uk/mojo-uk/20190201/282140702465748"
+       },
+       {
+        "m": "Village Voice",
+        "p": "B+",
+        "u": "https://robertchristgau.com/xg/cg/cgv3-86.php"
+       }
+      ]
+     },
+     "allmusic": "https://www.allmusic.com/album/steve-mcqueen-mw0000549605",
+     "allmusicTexto": "AllMusic",
+     "min": 45
+    },
+    {
+     "id": "2jodAR4BsYntuyZn55ZrHB",
+     "sec": "antiguo",
+     "artista": "The Go-Betweens",
+     "nombre": "16 Lovers Lane",
+     "anio": 1988,
+     "genero": "Indie pop",
+     "img": "https://i.scdn.co/image/ab67616d00001e02087d11bf20f32a040095c555",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b273087d11bf20f32a040095c555",
+     "resena": "Último disco de la primera etapa de este grupo australiano. Guitarras acústicas y melodías luminosas sobre parejas que se arman y se rompen. El más fácil para empezar.",
+     "porque": "Es un antecedente claro del indie melódico que escuchas.",
+     "fuente": "Rolling Stone Australia, puesto 15 de los 200 mejores discos australianos (2021), según Wikipedia.",
+     "critica": {
+      "resumen": "Hoy se lo considera su disco más logrado y uno de los grandes discos de amor de los ochenta. No fue unánime: en 1988 NME le puso apenas 6/10.",
+      "cita": {
+       "t": "the quintessential collection of love songs from the eighties",
+       "m": "Treble",
+       "u": "https://www.treblezine.com/reviews/go-betweens-16-lovers-lane/"
+      },
+      "medios": [
+       {
+        "m": "Village Voice",
+        "p": "A−",
+        "u": "https://robertchristgau.com/xg/cg/cgv189-89.php"
+       },
+       {
+        "m": "NME (1988)",
+        "p": "6/10",
+        "u": "https://en.wikipedia.org/wiki/16_Lovers_Lane"
+       },
+       {
+        "m": "Treble",
+        "p": "",
+        "u": "https://www.treblezine.com/reviews/go-betweens-16-lovers-lane/"
+       }
+      ]
+     },
+     "allmusic": "https://www.allmusic.com/album/16-lovers-lane-mw0000198498",
+     "allmusicTexto": "AllMusic",
+     "min": 37,
+     "principal": true
+    },
+    {
+     "id": "2Dky1fEIKf5zyUVI6ISRlx",
+     "sec": "fuera",
+     "artista": "Josh Johnson",
+     "nombre": "Animative",
+     "anio": 2026,
+     "genero": "Jazz, electrónica",
+     "img": "https://i.scdn.co/image/ab67616d00001e02f20e0c445b6d0e550d11eb35",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b273f20e0c445b6d0e550d11eb35",
+     "resena": "Saxofonista de Los Ángeles que mezcla jazz con sintetizadores y repeticiones. Diez temas breves y amables, con Meshell Ndegeocello entre los invitados.",
+     "porque": "Toca en SML, y tienes guardado How You Been, de ese grupo.",
+     "fuente": "NPR, puesto 3 de 2026 (7 dic 2026).",
+     "critica": {
+      "resumen": "Valoran que experimente sin volverse difícil: hay ritmo, capas y melodías claras. Lo ven como el disco donde junta todo lo que hizo con otros.",
+      "cita": {
+       "t": "he saved his best stuff for this beguiling album",
+       "m": "NPR",
+       "u": "https://www.nprillinois.org/2026-12-07/npr-musics-26-best-albums-of-2026"
+      },
+      "medios": [
+       {
+        "m": "NPR",
+        "p": "Puesto 3 de 26",
+        "u": "https://www.nprillinois.org/2026-12-07/npr-musics-26-best-albums-of-2026"
+       },
+       {
+        "m": "AllMusic",
+        "p": "",
+        "u": "https://www.allmusic.com/album/animative-mw0004850072"
+       }
+      ]
+     },
+     "allmusic": "https://www.allmusic.com/album/animative-mw0004850072",
+     "allmusicTexto": "AllMusic",
+     "min": 40
+    },
+    {
+     "id": "0YYt1g6W0EdqWoUrB86yuc",
+     "sec": "fuera",
+     "artista": "Criolo, Amaro Freitas, Dino D'Santiago",
+     "nombre": "Criolo, Amaro e Dino",
+     "anio": 2026,
+     "genero": "Rap, jazz, Brasil",
+     "img": "https://i.scdn.co/image/ab67616d00001e029dd3c4ba54b90d07c4e3d44d",
+     "imgG": "https://i.scdn.co/image/ab67616d0000b2739dd3c4ba54b90d07c4e3d44d",
+     "resena": "Un rapero de São Paulo, un pianista de jazz de Pernambuco y un cantor portugués de raíz caboverdiana. Doce temas que cruzan samba, soul y ritmos de Cabo Verde.",
+     "porque": "Es la apuesta más lejana de la semana: sirve para saber si te interesa este camino.",
+     "fuente": "NPR, puesto 14 de 2026 (7 dic 2026).",
+     "critica": {
+      "resumen": "Lo que más gusta es la química: tres voces muy distintas que encajan sin esfuerzo. Encontré pocas reseñas con puntaje, casi todas de Brasil.",
+      "cita": {
+       "t": "o disco já se impõe como um dos melhores do ano",
+       "m": "CartaCapital",
+       "u": "https://www.cartacapital.com.br/?p=576309"
+      },
+      "medios": [
+       {
+        "m": "NPR",
+        "p": "Puesto 14 de 26",
+        "u": "https://www.nprillinois.org/2026-12-07/npr-musics-26-best-albums-of-2026"
+       },
+       {
+        "m": "PAN M 360",
+        "p": "",
+        "u": "https://panm360.com/en/records/criolo-amaro-freitas-dino-santiago-criolo-amaro-e-dino/"
+       },
+       {
+        "m": "CartaCapital",
+        "p": "",
+        "u": "https://www.cartacapital.com.br/?p=576309"
+       }
+      ]
+     },
+     "allmusic": "https://www.allmusic.com/artist/criolo-mn0002944836",
+     "allmusicTexto": "AllMusic (artista)"
+    }
+   ]
+  }
+ ]
+}
