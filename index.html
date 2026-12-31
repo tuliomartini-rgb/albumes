@@ -561,15 +561,16 @@ const settle = (all, t0) => { const seen = new Set(gone.filter(g => g.t > t0 - 6
 /* full = false: con un solo pedido mira si cambió algo; relee todo únicamente si hace falta. */
 async function sync(full = true){
   if(syncing || demo) return; syncing = true;
-  const first = !albums.length, all = [], t0 = Date.now();
+  const first = !albums.length, all = [], t0 = Date.now(); let raw = 0, tot = -1, whole = true;
   try{
     let url = "/me/albums?limit=50";
     while(url){
       const p = await api(url);
       const got = p.items.filter(i => i && i.album);
+      raw += got.length; if(tot >= 0 && tot !== p.total) whole = false; tot = p.total;
       all.push(...got.map(slim));
       for(const {album:x} of got){ const t = x.tracks; if(t && t.items && t.items.length && !t.next) trackMem.set(x.id, t.items.filter(Boolean).map(slimTrack)); }
-      if(!full && p.total === albums.length && all.every((a,i) => a.id === albums[i].id)){ store.set("lib", {t:Date.now(), a:albums}); syncing = false; render(); return moreGenres(); }
+      if(!full && p.total === albums.length && all.every((a,i) => a.id === albums[i].id)){ store.set("lib", {t:Date.now(), a:albums}); syncing = false; discDone(t0); render(); return moreGenres(); }
       full = true;
       if(first){ albums = settle(all, t0); if(all.length <= 50) render(); }
       $("count").textContent = "Leyendo " + all.length + " de " + p.total;
@@ -577,6 +578,7 @@ async function sync(full = true){
     }
     all.unshift(...recent.filter(a => Date.parse(a.added) > t0 - 60000 && !all.some(x => x.id === a.id)));
     albums = settle(all, t0); store.set("lib", {t:Date.now(), a:albums}); saveTracks(true);
+    if(whole && raw === tot && new Set(all.map(a => a.id)).size >= tot && !gone.some(g => g.t > t0 && !g.seen)) discDone(t0);
   }catch(e){ if(e.status === 403) toast("Spotify rechazó la cuenta. Revisar que esté agregada en “User Management” del panel."); else fail(e); }
   syncing = false; saveTracks();
   if(gone.some(g => g.t > t0 && !g.seen)){ gone.forEach(g => g.seen = 1); return sync(); }   // al quitar uno durante la lectura las páginas se corren y puede faltar otro
@@ -873,6 +875,16 @@ const FILT = "filtro:";   // en la planilla: id "filtros", campo "filtro:clave",
 const DUP = "distintos:";   // en la planilla: id "duplicados", campo "distintos:idÁlbum|idÁlbum", valor "sí" ("" = se vuelve a mostrar)
 const LIST = "lista:", PUESTA = "puesta:";   // playlists por etiqueta: ver más abajo
 const TAG = "etiqueta:";   // en la planilla: campo "etiqueta:clave", valor = nombre de la etiqueta
+/* Hoja "Discos" de la planilla: toda la biblioteca, para etiquetar desde ahí. Sale de lo que la app ya leyó, sin pedidos a Spotify.
+   disc = {h:resumen de lo último enviado, t:cuándo, d:{idÁlbum: {a:fila o null si se quitó, t:cuándo}} sin enviar}. La lista entera solo se manda
+   después de una lectura completa (discRead = cuándo empezó): así una lectura cortada o un equipo atrasado no marca discos como quitados. */
+let disc = store.get("disc") || {h:"", t:0, d:{}}, discRead = 0, discOld = false, discErr = "";
+const discDay = s => { const d = new Date(s); return isNaN(d) ? "" : d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const discRow = a => [a.id, a.artist, a.name, (a.date || "").slice(0,4), discDay(a.added)];
+const discAll = () => albums.filter(a => a.type !== "single" || isEp(a)).sort(byArtist).map(discRow);
+const discHash = l => { let h = 5381; for(const c of JSON.stringify([...l].sort((a,b) => a[0] < b[0] ? -1 : 1))) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return l.length + "." + h; };
+function discDone(t){ if(demo) return; discRead = t; if(cloud && (disc.h !== discHash(discAll()) || Date.now() - disc.t > 864e5)) cloudSoon(); }
+function discDelta(a, on){ if(demo || (a.type === "single" && !isEp(a))) return; disc.d[a.id] = {a:on ? discRow(a) : null, t:Date.now()}; store.set("disc", disc); if(cloud) cloudSoon(); }
 let cloud = store.get("cloud"), cloudBusy = false, cloudT, cloudErr = "";
 const CLOUD_URL = /^https:\/\/script\.google\.com\/(a\/)?(macros\/)?([\w.-]+\/)*exec$/;
 const nameOf = id => { const a = albums.find(a => id === "al:" + a.id || (a.ids && id === "ar:" + a.ids[0])); return !a ? "" : id.startsWith("al:") ? a.name + " (" + a.artist + ")" : a.artist; };
@@ -890,10 +902,17 @@ async function cloudSync(){
       ...fresh(plist, k => { const i = k.indexOf("|"); return [k.slice(0,i), k.slice(i+1)]; }),   // campos "lista:", "cancion" y "puesta:"
       ...fresh(filt, k => ["filtros", FILT + k]).map(c => { const f = c.valor && readFilt(c.valor); return {...c, nombre:f ? filtName(f) : ""}; }),
       ...fresh(apart, k => ["duplicados", DUP + k]).map(c => ({...c, nombre:c.campo.slice(DUP.length).split("|").map(i => nameOf("al:" + i)).filter(Boolean).join(" / ")}))];
+    const all = discRead && !discOld ? discAll() : [], h = discHash(all), whole = all.length > 0 && (disc.h !== h || Date.now() - disc.t > 864e5), some = discOld ? {} : {...disc.d};
+    const biblioteca = whole || Object.keys(some).length ? {leida:discRead, todos:whole ? all : null, suma:Object.values(some).filter(e => e.a).map(e => [...e.a, e.t]), quita:Object.entries(some).filter(([,e]) => !e.a).map(([i,e]) => [i, e.t])} : undefined;
     let j;   // sin encabezados propios: así el navegador no hace una consulta previa, que Apps Script no contesta
-    try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, cambios})})).json(); }
+    try{ j = await (await fetch(cloud.u, {method:"POST", body:JSON.stringify({clave:cloud.k, cambios, biblioteca})})).json(); }
     catch{ throw new Error(navigator.onLine === false ? "Sin internet: los cambios se suben después." : "No se pudo llegar a la planilla. Revisar la dirección y que el acceso sea para “Cualquier persona”."); }
     if(j.error) throw new Error(j.error === "clave" ? "La clave no coincide con la de la planilla." : "La planilla respondió con un error: " + j.error);
+    if(discOld && j.discos !== undefined && discRead) cloudSoon();   // recién se actualizó el código: falta mandar la lista
+    discOld = j.discos === undefined; discErr = j.errorDiscos || "";   // sin ese dato, la planilla todavía tiene el código anterior
+    if(j.discos >= 0){ if(whole){ disc.h = h; disc.t = Date.now(); } for(const i in some) if(disc.d[i] && disc.d[i].t === some[i].t) delete disc.d[i]; }
+    else if(!discErr && !biblioteca) disc.h = "";   // borraron la hoja: se arma de nuevo en la próxima lectura
+    store.set("disc", disc);
     let changed = false;
     const take = (o, k, f) => { const mine = o[k], v = f.valor.trim(); if(!mine || f.t >= mine.t){ if(!mine ? v : mine.v !== v) changed = true; o[k] = {v, t:f.t, s:1}; } };
     for(const f of j.filas){
@@ -914,14 +933,14 @@ async function cloudSync(){
 function showCloud(){
   $("cDot").textContent = !cloud ? "" : cloudErr ? "Error" : "Activo"; $("cF").hidden = !!cloud; $("cOn").hidden = !cloud;
   $("cP").textContent = cloudBusy ? "Sincronizando…" : cloudErr || (!cloud ? "Los puntajes, las notas, cuándo y cuántas veces se puso cada disco, las etiquetas y sus playlists, los filtros guardados, los duplicados descartados y las correcciones de género se guardan en una planilla tuya de Google y se ven en todos tus equipos." :
-    cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) : "Conectando…");
+    cloud.t ? "Última sincronización: " + new Date(cloud.t).toLocaleString("es-AR", {dateStyle:"short", timeStyle:"short"}) + (discOld ? ". Para etiquetar desde la hoja “Discos”, falta actualizar el código de la planilla." : discErr ? ". Hoja “Discos”: " + discErr : "") : "Conectando…");
 }
 async function cloudConnect(e){
   e.preventDefault(); if(demo) return toast("En la demo no se sincroniza.");
   let u = $("cU").value.trim(), k = $("cK").value.trim(); const i = u.indexOf("#"); if(i > 0){ k = u.slice(i+1); u = u.slice(0,i); }
   if(!CLOUD_URL.test(u)) return toast("La dirección empieza con https://script.google.com/ y termina en /exec.");
   if(!k) return toast("Falta la clave. Está en la hoja “Clave” de la planilla.");
-  cloud = {u, k}; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates), ...Object.values(heard), ...Object.values(plays), ...Object.values(plist)]) delete x.s;   // una planilla nueva recibe todo
+  cloud = {u, k}; disc.h = ""; discOld = false; for(const x of [...Object.values(edits), ...Object.values(tags), ...Object.values(filt), ...Object.values(apart), ...Object.values(rates), ...Object.values(heard), ...Object.values(plays), ...Object.values(plist)]) delete x.s;   // una planilla nueva recibe todo
   if(await cloudSync()){ $("cU").value = $("cK").value = ""; toast("Listo: este equipo ya sincroniza."); }
   else{ const m = cloudErr; cloud = null; store.del("cloud"); cloudErr = ""; showCloud(); $("cP").textContent = m; }
 }
@@ -982,7 +1001,7 @@ async function addAlbum(a, b){
   const x = {...a, added:new Date().toISOString()};
   if(!albums.some(y => y.id === x.id)) albums = [x, ...albums];
   gone = gone.filter(g => g.id !== x.id);
-  if(!demo){ recent.push(x); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:[x, ...lib.a.filter(y => y.id !== x.id)]}); }
+  if(!demo){ recent.push(x); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:[x, ...lib.a.filter(y => y.id !== x.id)]}); discDelta(x, true); }
   let on = "";   // si es EP o compilado y están ocultos, se activan para que aparezca en el muro
   if(!inUse().includes(x)){ const k = x.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); on = " Se activó “Incluir " + (k === "comp" ? "compilados" : "EPs") + "”."; }
   const had = document.activeElement === b || document.activeElement === document.body, top = $("nL").scrollTop, st = $("nS").textContent;
@@ -1021,7 +1040,7 @@ async function removeAlbum(){
   const at = shown.findIndex(x => x.id === a.id);
   albums = albums.filter(x => x.id !== a.id);
   if(demo){ if(!extra.some(x => x.id === a.id)) extra.push(a); }
-  else{ gone.push({id:a.id, t:Date.now()}); recent = recent.filter(x => x.id !== a.id); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:lib.a.filter(x => x.id !== a.id)}); }
+  else{ gone.push({id:a.id, t:Date.now()}); recent = recent.filter(x => x.id !== a.id); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:lib.a.filter(x => x.id !== a.id)}); discDelta(a, false); }
   if($("rm").open) $("rm").close();
   if(isOpen && current.id === a.id) closeAlbum();
   render();
