@@ -426,7 +426,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) 
 const web = u => /^https:\/\//.test(u || "") ? u : "", norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(), plain = s => norm(s).replace(/&/g," and ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const baseTitle = s => s.replace(/\s*[([][^)\]]*(remaster|deluxe|edition|edici[oó]n|expanded|version|versi[oó]n|anniversary|aniversario|bonus|reissue)[^)\]]*[)\]]/gi,"").trim() || s;
 let tt; function toast(m){ const t = $("toast"); (document.querySelector("dialog[open]") || document.body).append(t); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 6000); }
-const SEC = {anio:["Lo mejor de este año",""], cinco:["Lo mejor de los últimos 5 años",""], antiguo:["Antiguos",""], fuera:["Fuera de tu zona",""]};
+const SEC = {anio:["Lo mejor de los últimos 12 meses","Últimos 12 meses"], cinco:["Lo mejor de los últimos 5 años","Últimos 5 años"], antiguo:["Antiguos",""], fuera:["Fuera de tu zona",""]};
 let weeks = [], discs = [], shown = [], current = null, isOpen = false, np = null, npAt = 0;
 
 /* ---------- datos compartidos con Álbumes ----------
@@ -706,7 +706,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
   try{ const j = await (await fetch("descubrir.json", {cache:"no-cache"})).json(); weeks = [...j.semanas].sort((a,b) => b.id.localeCompare(a.id)); discs = weeks.flatMap(w => w.discos.map(d => ({...d, w:w.id, g:(d.genero || "").split(/,\s*/).filter(Boolean).map(g => g[0].toUpperCase() + g.slice(1))}))); }
   catch{ $("sP").textContent = "No se pudieron cargar los discos. Revisar internet y volver a abrir la página."; return; }
   $("sW").replaceChildren(...weeks.map(w => new Option(w.nombre, w.id)), new Option("Todas las semanas","")); if(weeks[0]) $("sW").value = weeks[0].id;
-  opts($("sS"), "Sección", Object.entries(SEC).map(([k,v]) => [k,v[0]]).filter(([k]) => discs.some(d => d.sec === k)), ""); opts($("sG"), "Género", [...new Set(discs.flatMap(d => d.g))].sort((a,b) => a.localeCompare(b)).map(g => [g,g]), "");
+  opts($("sS"), "Sección", Object.entries(SEC).map(([k,v]) => [k,v[1] || v[0]]).filter(([k]) => discs.some(d => d.sec === k)), ""); opts($("sG"), "Género", [...new Set(discs.flatMap(d => d.g))].sort((a,b) => a.localeCompare(b)).map(g => [g,g]), "");
   refresh(); showCloud(); sync(); poll();
 })();
 </script>
