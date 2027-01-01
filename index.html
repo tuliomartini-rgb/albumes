@@ -285,6 +285,10 @@ dialog::backdrop{background:#0007}
 #plE{display:flex;flex-wrap:wrap;gap:8px}#plE select{flex:1 1 180px;min-width:0;height:44px;padding:0 8px;font-size:16px;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px}
 #plE button{height:44px;padding:0 16px;border:1px solid currentColor;border-radius:22px}
 
+/* Estado: Descubrir o Conocer más, uno por vez */
+#stG{display:flex;width:max-content;max-width:100%;margin:8px 0}#stG button{min-height:36px;padding:0 15px;border:1px solid var(--on);font-size:14px}#stG button:first-child{border-radius:18px 0 0 18px}#stG button:last-child{border-radius:0 18px 18px 0;border-left-width:0}
+#stG button[aria-pressed=true]{background:var(--on);color:var(--cover);font-weight:600}#stG button:focus-visible{position:relative;z-index:1}
+@media (max-width:640px),(any-pointer:coarse){#stG button{min-height:44px}#stG button:first-child{border-radius:22px 0 0 22px}#stG button:last-child{border-radius:0 22px 22px 0}}
 /* ---------- colores y gesto del logo ---------- */
 header{background:var(--band);color:var(--onband);border:0;min-height:64px}
 header :focus-visible{outline-color:var(--onband)}
@@ -392,7 +396,7 @@ header>div:first-child{white-space:nowrap}
         <button id="wO">Dónde reproducir</button>
         <button id="plO">Playlists por etiqueta</button>
         <button id="uOpen">Duplicados<span id="nDup"></span></button>
-        <button id="sync">Actualizar biblioteca</button>
+        <button id="sync">Actualizar biblioteca<span id="syW"></span></button>
         <button id="cOpen">Sincronizar equipos<span id="cDot"></span></button>
         <button id="out">Desconectar</button>
       </div></details>
@@ -420,11 +424,12 @@ header>div:first-child{white-space:nowrap}
     <p id="gLine"><span id="gNow"></span><button id="gBtn" aria-expanded="false" aria-controls="gEd">Corregir género</button></p>
     <div id="gEd" hidden><label for="gSel">Género</label><select id="gSel"></select>
       <button id="gAl">Solo este álbum</button><button id="gAr">Todo el artista</button><button id="gAuto">Volver al automático</button></div>
+    <div id="stG" role="group" aria-label="Estado"></div>
     <div id="tNow" role="group" aria-label="Etiquetas"></div>
     <div id="plL" hidden><span id="plN" role="status"></span><button id="plB"></button>
       <div id="plE" hidden><select id="plS" aria-label="Canción para la playlist"></select><button id="plG">Usar esta</button></div></div>
     <div id="tEd" hidden><div id="tSug" role="group" aria-label="Etiquetas ya usadas"></div>
-      <form id="tF"><input id="tI" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Ej.: A escuchar" aria-label="Nueva etiqueta"><button>Agregar</button></form></div>
+      <form id="tF"><input id="tI" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Ej.: Para el auto" aria-label="Nueva etiqueta"><button>Agregar</button></form></div>
     <div class="acts"><button class="play" id="aPlay"><svg viewBox="0 0 24 24"><path d="M6 3.500 21 12 6 20.500z"/></svg>Reproducir</button><button id="aAgain" hidden>Otro al azar</button><a id="aLink" target="_blank" rel="noopener">Abrir en Spotify</a><a id="aWeb" target="_blank" rel="noopener" hidden>Abrir en la web</a><button id="aRm">Quitar de la biblioteca</button></div></div>
     <div id="aB"><div id="aW" hidden><p id="aS" role="status"></p><button id="aRe">Probar de nuevo</button></div>
     <ol id="aL"></ol><div id="aD" hidden></div><p id="aF" hidden></p></div></div>
@@ -484,8 +489,24 @@ const PLAY = "M6 3.500 21 12 6 20.500z", PAUSE = "M5 4h5v16H5zM14 4h5v16h-5z";
 const mem = {};
 const store = {
   get(k){ try{ const v = localStorage.getItem("alb." + k); return v ? JSON.parse(v) : null; }catch{ return mem[k] ?? null; } },
-  set(k,v){ mem[k] = v; try{ localStorage.setItem("alb." + k, JSON.stringify(v)); }catch{} },
+  set(k,v){ mem[k] = v; try{ localStorage.setItem("alb." + k, JSON.stringify(v)); return true; }catch{ return false; } },
   del(k){ delete mem[k]; try{ localStorage.removeItem("alb." + k); }catch{} }
+};
+/* Lo que más ocupa (canciones, fichas y Me gusta) va a la base de datos del navegador, que tiene mucho más lugar. Antes compartía el espacio chico con la
+   biblioteca: al llenarse, la biblioteca no se guardaba y se volvía a leer entera en cada apertura. Si la base no anda, sigue todo como antes. */
+const BIG = ["trk","info","mbl","fav"]; let db = null;
+const inDb = (mode, f) => new Promise((ok, no) => { const t = db.transaction("kv", mode), r = f(t.objectStore("kv")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
+const big = {
+  async open(){
+    const was = {}; for(const k of BIG) was[k] = store.get(k);
+    try{
+      db = await new Promise((ok, no) => { const r = indexedDB.open("albumes", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = no; setTimeout(no, 3000); });
+      for(const k of BIG) if(was[k]){ await inDb("readwrite", s => s.put(was[k], k)); store.del(k); } else was[k] = await inDb("readonly", s => s.get(k));   // lo que quedaba en el lugar anterior es lo más nuevo
+    }catch{ db = null; }
+    return was;
+  },
+  set(k,v){ if(!db) return void store.set(k,v); try{ inDb("readwrite", s => s.put(v, k)).catch(() => store.set(k,v)); }catch{ db = null; store.set(k,v); } },
+  del(k){ store.del(k); if(db) try{ inDb("readwrite", s => s.delete(k)).catch(() => {}); }catch{} }
 };
 let fDec = "", fGen = "", fTag = "", fRate = "", fHear = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
 let prefs = Object.assign({sort:"added", bare:false, ep:false, comp:false, fill:true}, store.get("prefs"));
@@ -558,9 +579,32 @@ const slim = ({added_at, album:a}) => ({id:a.id, ids:a.artists.map(x => x.id).fi
   link:(a.external_urls && a.external_urls.spotify) || "https://open.spotify.com/album/" + a.id});
 let syncing = false, recent = [], gone = [];   // agregados y quitados desde la app, por si una lectura en curso todavía no los refleja
 const settle = (all, t0) => { const seen = new Set(gone.filter(g => g.t > t0 - 60000).map(g => g.id)); return all.filter(a => !seen.has(a.id) && seen.add(a.id)); };
-/* full = false: con un solo pedido mira si cambió algo; relee todo únicamente si hace falta. */
+/* La biblioteca se lee solo con el botón "Actualizar biblioteca" (o la primera vez, cuando no hay nada guardado).
+   libAt = {t:última lectura (0 = quedó algo pendiente), f:última lectura completa}; libOk: lo que se ve es lo que quedó guardado. */
+let libAt = {t:0, f:0}, libOk = true;
+const libRow = ({id, ids, uri, name, artist, date, type, n, added, s, l, link}) => ({id, ids, uri, name, artist, date, type, n, added, s, l, link});
+function keepLib(a){
+  const v = {...libAt, a:a.map(libRow)}; libOk = store.set("lib", v);
+  if(!libOk){ for(const k of BIG) store.del(k); libOk = store.set("lib", v); }   // las canciones y las fichas se pueden volver a buscar; la biblioteca manda
+  if(!libOk) toast("El navegador no tiene espacio para guardar la biblioteca. La próxima vez se va a leer de nuevo.");
+}
+function adoptLib(){   // al volver a esta pestaña: toma lo que se sumó o quitó desde Descubrir, sin pedidos
+  if(demo || syncing || !libOk || $("app").hidden) return; const l = store.get("lib"), ids = x => x.map(a => a.id).join(); if(!l || ids(l.a) === ids(albums)) return;
+  const d = store.get("disc"); if(d) disc.d = {...d.d, ...disc.d}; libAt = {t:l.t, f:l.f || 0}; albums = l.a; render();
+}
+function showSync(){
+  const d = new Date(libAt.t), day = d.toDateString() === new Date().toDateString() ? "hoy" : d.toLocaleDateString("es-AR", {day:"numeric", month:"numeric"});
+  $("sync").disabled = syncing; $("syW").textContent = demo ? "" : syncing ? "Leyendo…" : libAt.t ? day + ", " + d.toLocaleTimeString("es-AR", {hour:"2-digit", minute:"2-digit", hour12:false}) : "pendiente"; $("sync").title = libAt.t ? "Última actualización: " + d.toLocaleString("es-AR") : "";
+}
+async function update(){
+  const old = new Set(albums.map(a => a.id)), full = Date.now() - libAt.f > 30 * 864e5 || albums.some(a => !a.ids.length);   // una completa por mes, por las dudas
+  if(!await sync(full)) return;
+  const now = new Set(albums.map(a => a.id)), up = [...now].filter(i => !old.has(i)).length, out = [...old].filter(i => !now.has(i)).length, n = (k, one, many) => k + " " + (k === 1 ? one : many);
+  toast(!old.size ? "Biblioteca leída." : up || out ? "Biblioteca actualizada: " + [up && n(up, "disco nuevo", "discos nuevos"), out && n(out, "quitado", "quitados")].filter(Boolean).join(" y ") + "." : "La biblioteca ya estaba al día.");
+}
+/* full = false: lee desde lo más nuevo y para apenas lo que sigue coincide con lo guardado. Sin cambios, o con discos sumados hace poco, es un solo pedido. */
 async function sync(full = true){
-  if(syncing || demo) return; syncing = true;
+  if(syncing || demo) return false; syncing = true; showSync(); let good = false;
   const first = !albums.length, all = [], t0 = Date.now(); let raw = 0, tot = -1, whole = true;
   try{
     let url = "/me/albums?limit=50";
@@ -570,19 +614,21 @@ async function sync(full = true){
       raw += got.length; if(tot >= 0 && tot !== p.total) whole = false; tot = p.total;
       all.push(...got.map(slim));
       for(const {album:x} of got){ const t = x.tracks; if(t && t.items && t.items.length && !t.next) trackMem.set(x.id, t.items.filter(Boolean).map(slimTrack)); }
-      if(!full && p.total === albums.length && all.every((a,i) => a.id === albums[i].id)){ store.set("lib", {t:Date.now(), a:albums}); syncing = false; discDone(t0); render(); return moreGenres(); }
-      full = true;
+      if(!full && all.length){   // lo guardado después del último leído, ¿completa justo el total de Spotify?
+        const j = albums.findIndex(a => a.id === all[all.length - 1].id), rest = j < 0 ? [] : albums.slice(j + 1), got = new Set(all.map(a => a.id));
+        if(j >= 0 && all.length + rest.length === p.total && !rest.some(a => got.has(a.id))){ all.push(...rest); raw = all.length; break; }
+      }
       if(first){ albums = settle(all, t0); if(all.length <= 50) render(); }
       $("count").textContent = "Leyendo " + all.length + " de " + p.total;
       url = p.next;
     }
     all.unshift(...recent.filter(a => Date.parse(a.added) > t0 - 60000 && !all.some(x => x.id === a.id)));
-    albums = settle(all, t0); store.set("lib", {t:Date.now(), a:albums}); saveTracks(true);
+    albums = settle(all, t0); libAt = {t:Date.now(), f:full || first ? Date.now() : libAt.f}; keepLib(albums); good = true;
     if(whole && raw === tot && new Set(all.map(a => a.id)).size >= tot && !gone.some(g => g.t > t0 && !g.seen)) discDone(t0);
   }catch(e){ if(e.status === 403) toast("Spotify rechazó la cuenta. Revisar que esté agregada en “User Management” del panel."); else fail(e); }
-  syncing = false; saveTracks();
-  if(gone.some(g => g.t > t0 && !g.seen)){ gone.forEach(g => g.seen = 1); return sync(); }   // al quitar uno durante la lectura las páginas se corren y puede faltar otro
-  render(); moreGenres();
+  syncing = false; saveTracks(); showSync();
+  if(gone.some(g => g.t > t0 && !g.seen)){ gone.forEach(g => g.seen = 1); return sync(full); }   // al quitar uno durante la lectura las páginas se corren y puede faltar otro
+  render(); moreGenres(); return good;
 }
 const isEp = a => a.type === "single" && a.n >= 4;
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -655,26 +701,37 @@ function readTags(){
   for(const a of albums) a.tags = [...(by.get(a.id) || [])].map(n => tagNames.get(n)).sort(byName);
   if(fTag) fTag = tagNames.get(tagKey(fTag)) || fTag;
 }
-function setTag(a, name, on){
+/* Dos etiquetas son estados y se reemplazan entre sí: recién llegado y para escuchar más. Para cambiarles el nombre, cambiarlo acá y en descubrir.html. */
+const STATES = ["Descubrir", "Conocer más"], stateAt = t => STATES.findIndex(s => tagKey(s) === tagKey(t)), stateOf = a => STATES[Math.max(...a.tags.map(stateAt), -1)] || "";
+const byTag = (a,b) => (stateAt(b) >= 0) - (stateAt(a) >= 0) || (stateAt(a) >= 0 ? stateAt(a) - stateAt(b) : byName(a,b));
+function setTag(a, name, on){ if(!putTag(a, name, on)) return false; render(); return true; }
+function putTag(a, name, on){
   name = name.replace(/\s+/g," ").trim().replace(/^'/,"’");   // la planilla se come un apóstrofo inicial
-  const n = tagKey(name), id = "al:" + a.id + "|"; if(!n) return false;
+  const n = tagKey(name), id = "al:" + a.id + "|", st = STATES[stateAt(name)]; if(!n) return false;
   const put = (k,v) => { tags[k] = {v, t:Math.max(Date.now(), tags[k] ? tags[k].t + 1 : 0)}; };
-  if(on) put(id + n, tagNames.get(n) || name);
-  else for(const k of Object.keys(tags)) if(k.startsWith(id) && tagKey(tags[k].v) === n) put(k, "");
+  const drop = n => { for(const k of Object.keys(tags)) if(k.startsWith(id) && tags[k].v && tagKey(tags[k].v) === n) put(k, ""); };
+  if(!on) drop(n); else{ if(st) for(const s of STATES) if(s !== st) drop(tagKey(s)); put(id + n, st || tagNames.get(n) || name); }
   if(!demo){ store.set("tags", tags); cloudSoon(); }
-  render(); return true;
+  return true;
+}
+function showState(){
+  const a = current, now = stateOf(a), at = [...$("stG").children].indexOf(document.activeElement);
+  $("stG").replaceChildren(...STATES.map(s => { const b = el("button",null,s); b.setAttribute("aria-pressed", s === now); b.title = s === now ? "Sacar de “" + s + "”" : "Pasar a “" + s + "”";
+    b.onclick = () => { setTag(a, s, s !== now); if(!isOpen) toast("“" + a.name + "” " + (s === now ? "salió de" : "pasó a") + " “" + s + "”."); }; return b; }));
+  if(at >= 0) $("stG").children[at].focus({preventScroll:true});
 }
 function showTags(){
   const a = current, ed = !$("tEd").hidden, X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.600 12 10.600 19 3.600 20.400 5 13.400 12 20.400 19 19 20.400 12 13.400 5 20.400 3.600 19 10.600 12 3.600 5z"/></svg>';
   let more = $("tBtn"); const had = document.activeElement === more;
   if(!more){ more = el("button"); more.id = "tBtn"; more.setAttribute("aria-controls","tEd"); more.onclick = editTags; }
-  more.textContent = ed ? "Listo" : a.tags.length ? "Agregar otra" : "Agregar etiqueta"; more.setAttribute("aria-expanded", ed);
-  $("tNow").replaceChildren(...a.tags.map(t => {
+  showState(); const own = a.tags.filter(t => stateAt(t) < 0);
+  more.textContent = ed ? "Listo" : own.length ? "Agregar otra" : "Agregar etiqueta"; more.setAttribute("aria-expanded", ed);
+  $("tNow").replaceChildren(...own.map(t => {
     const b = el("button","t",t); b.insertAdjacentHTML("beforeend", X); b.title = "Quitar etiqueta"; b.setAttribute("aria-label", "Quitar etiqueta " + t);
     b.onclick = () => { setTag(a, t, false); if(isOpen) $("tBtn").focus({preventScroll:true}); else toast("“" + a.name + "” ya no tiene la etiqueta “" + t + "”."); }; return b; }), more);
   if(had) more.focus({preventScroll:true});
   showSong();
-  const rest = [...new Set(albums.flatMap(x => x.tags))].filter(t => !a.tags.includes(t)).sort(byName);
+  const rest = [...new Set(albums.flatMap(x => x.tags))].filter(t => !a.tags.includes(t) && stateAt(t) < 0).sort(byName);
   $("tSug").hidden = !rest.length;
   $("tSug").replaceChildren(...rest.map(t => { const b = el("button",null,"+ " + t); b.setAttribute("aria-label", "Agregar etiqueta " + t);
     b.onclick = () => { setTag(a, t, true); if(isOpen) $("tBtn").focus({preventScroll:true}); }; return b; }));
@@ -703,11 +760,16 @@ function putRate(a, k, v){
   k = "al:" + a.id + "|" + k; rates[k] = {v, t:Math.max(Date.now(), rates[k] ? rates[k].t + 1 : 0)};
   if(!demo){ store.set("rates", rates); cloudSoon(); }
 }
+/* Marca "quitado", la misma de Descubrir: un disco que se quita mientras está en Descubrir o Conocer más cuenta como "no me gustó" para las recomendaciones. */
+const isOut = a => !!(rates["al:" + a.id + "|quitado"] || {}).v;
+function markOut(a, v){ putRate(a, "quitado", v); const k = "al:" + a.id + "|quitado", o = store.get("out") || {}; o[k] = {v, t:rates[k].t}; store.set("out", o); }
 function setStars(a, n){
   const v = a.stars === n ? 0 : n, y = $("rate").getBoundingClientRect().top;
+  const known = v && stateOf(a) === STATES[1]; if(known) putTag(a, STATES[1], false);   // con estrellas ya es un disco conocido
   putRate(a, "puntaje", v ? String(v) : ""); render();
   if(isOpen) scrollBy(0, $("rate").getBoundingClientRect().top - y);   // si el muro va por puntaje, el disco cambia de lugar: la pantalla lo sigue
-  else toast("“" + a.name + "” quedó " + (v ? "con " + starText(v) : "sin puntaje") + " y ya no entra en este filtro.");
+  else toast("“" + a.name + "” quedó " + (v ? "con " + starText(v) : "sin puntaje") + (known ? ", salió de “" + STATES[1] + "”" : "") + " y ya no entra en este filtro.");
+  if(known && isOpen) toast("Con " + starText(v) + ", “" + a.name + "” sale de “" + STATES[1] + "”. Para dejarlo ahí, toca “" + STATES[1] + "” de nuevo.");
 }
 function showRate(){
   const a = current, ed = !$("scE").hidden;
@@ -887,7 +949,7 @@ function discDone(t){ if(demo) return; discRead = t; if(cloud && (disc.h !== dis
 function discDelta(a, on){ if(demo || (a.type === "single" && !isEp(a))) return; disc.d[a.id] = {a:on ? discRow(a) : null, t:Date.now()}; store.set("disc", disc); if(cloud) cloudSoon(); }
 let cloud = store.get("cloud"), cloudBusy = false, cloudT, cloudErr = "";
 const CLOUD_URL = /^https:\/\/script\.google\.com\/(a\/)?(macros\/)?([\w.-]+\/)*exec$/;
-const nameOf = id => { const a = albums.find(a => id === "al:" + a.id || (a.ids && id === "ar:" + a.ids[0])); return !a ? "" : id.startsWith("al:") ? a.name + " (" + a.artist + ")" : a.artist; };
+const nameOf = id => { const a = albums.find(a => id === "al:" + a.id || (a.ids && id === "ar:" + a.ids[0])); return !a ? (gone.find(g => id === "al:" + g.id) || {}).n || "" : id.startsWith("al:") ? a.name + " (" + a.artist + ")" : a.artist; };
 const cloudSoon = () => { clearTimeout(cloudT); cloudT = setTimeout(cloudSync, 1500); };
 async function cloudSync(){
   if(!cloud || demo) return false;
@@ -920,7 +982,7 @@ async function cloudSync(){
       else if(f.id === "filtros" && f.campo.startsWith(FILT)) take(filt, f.campo.slice(FILT.length), f);
       else if(f.id === "duplicados" && f.campo.startsWith(DUP)) take(apart, f.campo.slice(DUP.length), f);
       else if(f.campo.startsWith(TAG) && f.id.startsWith("al:")) take(tags, f.id + "|" + f.campo.slice(TAG.length), f);
-      else if(/^(puntaje|nota)$/.test(f.campo) && f.id.startsWith("al:")) take(rates, f.id + "|" + f.campo, f);
+      else if(/^(puntaje|nota|quitado)$/.test(f.campo) && f.id.startsWith("al:")) take(rates, f.id + "|" + f.campo, f);
       else if(f.campo === "escuchado" && f.id.startsWith("al:")) take(heard, f.id, f);
       else if(PLAYS.test(f.campo) && f.id.startsWith("al:")) take(plays, f.id + "|" + f.campo, f);
       else if((f.id === "listas" && f.campo.startsWith(LIST)) || (f.id.startsWith("al:") && (f.campo === "cancion" || f.campo.startsWith(PUESTA)))) take(plist, f.id + "|" + f.campo, f);
@@ -1001,7 +1063,7 @@ async function addAlbum(a, b){
   const x = {...a, added:new Date().toISOString()};
   if(!albums.some(y => y.id === x.id)) albums = [x, ...albums];
   gone = gone.filter(g => g.id !== x.id);
-  if(!demo){ recent.push(x); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:[x, ...lib.a.filter(y => y.id !== x.id)]}); discDelta(x, true); }
+  if(!demo){ recent.push(x); const lib = store.get("lib"); if(lib) keepLib([x, ...lib.a.filter(y => y.id !== x.id)]); discDelta(x, true); if(isOut(x)) markOut(x, ""); }
   let on = "";   // si es EP o compilado y están ocultos, se activan para que aparezca en el muro
   if(!inUse().includes(x)){ const k = x.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); on = " Se activó “Incluir " + (k === "comp" ? "compilados" : "EPs") + "”."; }
   const had = document.activeElement === b || document.activeElement === document.body, top = $("nL").scrollTop, st = $("nS").textContent;
@@ -1024,6 +1086,7 @@ function askRemove(a){
   $("rT").textContent = "¿Quitar “" + a.name + "”?";
   $("rP").textContent = ok ? "Se quita de tu biblioteca de Spotify, no solo de esta app. Se puede volver a agregar con el botón +, pero queda como recién guardado."
     : "Para quitar álbumes, Spotify pide un permiso nuevo. Se da una sola vez en cada equipo y después se vuelve a esta pregunta.";
+  if(ok && stateOf(a) && !$("dup").open) $("rP").textContent += " Como está en “" + stateOf(a) + "”, cuenta como que no te gustó para las próximas recomendaciones.";
   $("rGo").textContent = ok ? "Quitar" : "Dar permiso"; $("rGo").classList.toggle("danger", ok); $("rGo").disabled = $("rNo").disabled = false;
   if(!$("rm").open) $("rm").showModal(); $("rNo").focus();
 }
@@ -1040,7 +1103,8 @@ async function removeAlbum(){
   const at = shown.findIndex(x => x.id === a.id);
   albums = albums.filter(x => x.id !== a.id);
   if(demo){ if(!extra.some(x => x.id === a.id)) extra.push(a); }
-  else{ gone.push({id:a.id, t:Date.now()}); recent = recent.filter(x => x.id !== a.id); const lib = store.get("lib"); if(lib) store.set("lib", {t:lib.t, a:lib.a.filter(x => x.id !== a.id)}); discDelta(a, false); }
+  else{ gone.push({id:a.id, t:Date.now(), n:a.name + " (" + a.artist + ")"}); recent = recent.filter(x => x.id !== a.id); const lib = store.get("lib"); if(lib) keepLib(lib.a.filter(x => x.id !== a.id)); discDelta(a, false);
+    const st = stateOf(a); if(st){ putTag(a, st, false); if(!$("dup").open) markOut(a, new Date().toISOString()); } }
   if($("rm").open) $("rm").close();
   if(isOpen && current.id === a.id) closeAlbum();
   render();
@@ -1315,7 +1379,7 @@ function render(){
   shown = found.filter(a => inD(a) && inG(a) && inT(a) && inR(a) && inH(a)).sort(sorts[prefs.sort] || sorts.added);
   chips($("sD"), found.filter(a => inG(a) && inT(a) && inR(a) && inH(a)), decade, fDec, (a,b) => a.localeCompare(b), k => fDec = k);
   chips($("sG"), found.filter(a => inD(a) && inT(a) && inR(a) && inH(a)), a => a.gr, fGen, (a,b,n) => (a === NOGEN) - (b === NOGEN) || n[b] - n[a] || a.localeCompare(b), k => fGen = k);
-  chips($("sT"), found.filter(a => inD(a) && inG(a) && inR(a) && inH(a)), a => a.tags, fTag, byName, k => fTag = k);
+  chips($("sT"), found.filter(a => inD(a) && inG(a) && inR(a) && inH(a)), a => a.tags, fTag, byTag, k => fTag = k);
   chips($("sR"), found.filter(a => inD(a) && inG(a) && inT(a) && inH(a)), a => ["5", "4", ...(fRate[0] === "e" ? [fRate] : [])].filter(k => rateOk(a,k)), fRate, (a,b) => rateKeys.indexOf(a) - rateKeys.indexOf(b), k => fRate = k);
   const hk = Object.keys(hearNames); chips($("sH"), found.filter(a => inD(a) && inG(a) && inT(a) && inR(a)), a => a.hear, fHear, (a,b) => hk.indexOf(a) - hk.indexOf(b), k => { fHear = k; hearKeep = null; });
   const rated = !!fRate || base.some(a => a.stars > 3); $("sR").hidden = !rated;
@@ -1341,7 +1405,7 @@ function render(){
   if(!em.hidden){
     em.replaceChildren(el("p",null, some ? "Ningún álbum coincide con esta búsqueda y estos filtros." : "Todavía no hay álbumes guardados. Se agregan con el botón + de arriba."));
     const b = el("button","ctl", some ? "Quitar filtros" : "Actualizar biblioteca");
-    b.onclick = () => { if(some){ clearFilters(); render(); } else sync(); }; em.append(b);
+    b.onclick = () => { if(some){ clearFilters(); render(); } else update(); }; em.append(b);
     const q = $("q").value.trim(); if(q){ const s = el("button","ctl solid","Buscar “" + q + "” en Spotify"); s.onclick = () => openAdd(q); em.append(s); }
   }
 }
@@ -1450,26 +1514,30 @@ function paint(all){   // fondo: color principal de la tapa; artista: el primer 
   s.setProperty("--cover", rgb(c)); s.setProperty("--on", dark ? "#fff" : "#000"); s.setProperty("--two", two ? rgb(two) : "var(--on)");
 }
 const mmss = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000)%60).padStart(2,"0");
-const meta = (a, n) => [a.date.slice(0,4), a.n + (a.n === 1 ? " tema" : " temas"), n].filter(Boolean).join(", ");
+const meta = (a, n) => [a.date.slice(0,4), a.n && a.n + (a.n === 1 ? " tema" : " temas"), n].filter(Boolean).join(", ");
 /* Temas que llegan junto con la biblioteca de Spotify, sin pedidos extra. Son el respaldo si MusicBrainz tarda o no tiene el disco, y de ahí sale la canción para las playlists. */
 const slimTrack = t => ({name:t.name, ms:t.duration_ms, uri:t.uri});
-const trackMem = new Map(Object.entries(store.get("trk") || {}).map(([id,l]) => [id, l.map(([name,ms,u]) => ({name, ms, uri:u.includes(":") ? u : "spotify:track:" + u}))]));
-function saveTracks(done){
+const trackMem = new Map();
+async function loadBig(){
+  const b = await big.open(); info = b.info || {}; mbl = b.mbl || {}; favs = b.fav || favs;
+  for(const [id,l] of Object.entries(b.trk || {})) trackMem.set(id, l.map(([name,ms,u]) => ({name, ms, uri:u.includes(":") ? u : "spotify:track:" + u})));
+}
+function saveTracks(){
   const own = new Set(albums.map(a => a.id)), o = {};
   for(const [id,l] of trackMem) if(own.has(id)) o[id] = l.map(t => [t.name, t.ms, t.uri.replace(/^spotify:track:/,"")]);
-  if(done || Object.keys(o).length) store.set("trk", o);   // con la lectura completa se guarda aunque venga vacío, para no repetirla en cada apertura
+  if(Object.keys(o).length) big.set("trk", o);
 }
 
 /* ---------- ficha: canciones de MusicBrainz y descripción de Wikipedia ----------
    Se busca una vez por álbum y queda en este equipo. info[idÁlbum] = {t:[[canción, ms]] o 0 si no está, l:idioma, q:código de Wikidata,
    w:{x:texto, u:dirección, l:idioma} o 0 si no hay artículo (sin w = falta buscarlo), at:cuándo}. mbl[idÁlbum] = edición enlazada en MusicBrainz, "" si no hay. */
-let info = store.get("info") || {}, mbl = store.get("mbl") || {};
+let info = {}, mbl = {};
 const MONTH = 30 * 864e5, plain = s => norm(s).replace(/&/g," and ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const baseTitle = s => s.replace(/\s*[([][^)\]]*(remaster|deluxe|edition|edici[oó]n|expanded|version|versi[oó]n|anniversary|aniversario|bonus|reissue|soundtrack|banda sonora|score|mono|stereo mix)[^)\]]*[)\]]/gi,"")
   .replace(/\s+[-–]\s+[^-–]*(remaster|deluxe|edition|edici[oó]n|expanded|version|anniversary|aniversario|bonus|reissue|soundtrack)[^-–]*$/i,"").trim() || s;
 const firstArtist = a => /^(various artists|varios artistas)$/i.test(a.artist) ? "" : a.ids && a.ids.length > 1 ? a.artist.split(", ")[0] : a.artist;
 const done = a => { const i = info[a.id]; return !!i && (i.t || Date.now() - i.at < MONTH) && i.w !== undefined; };
-const saveInfo = () => { store.set("info", info); store.set("mbl", mbl); };
+const saveInfo = () => { big.set("info", info); big.set("mbl", mbl); };
 
 /* Español según el idioma cargado en MusicBrainz y las palabras de los títulos, porque ese dato a veces está mal. */
 const WORDS = {es:/^(el|la|los|las|del|y|un|una|en|mi|tu|con|por|para|al|sin|es|yo|te|lo|se|como|cuando|donde|soy|esta|amor|noche|vida)$/,
@@ -1662,15 +1730,15 @@ const likeRead = new Map();   // cuándo se leyó cada una: no se vuelve a pregu
 const likeable = uri => demo || /^spotify:track:/.test(uri || "");
 /* Spotify responde por el código exacto, y la misma canción tiene otro en cada edición (sencillo, álbum, reedición).
    Por eso se guarda la lista de Me gusta en el equipo y se compara artista, título y duración: l = [[código, clave, ms]]. */
-let favs = store.get("fav") || {t:0, done:false, l:[]}, favBusy = false;
+let favs = {t:0, done:false, l:[]}, favBusy = false;
 const favKey = t => plain(((t.artists || [])[0] || {}).name || "") + "|" + songKey(t.name) + (/\b(live|en vivo|ao vivo)\b/i.test(t.name) ? "|vivo" : "");
 function sameAs(t){
   if(demo || !t.duration_ms || !(t.artists || []).length) return []; const k = favKey(t);
   return favs.l.filter(f => f[1] === k && Math.abs(f[2] - t.duration_ms) <= 2000).map(f => "spotify:track:" + f[0]).filter(u => u !== t.uri).slice(0, 39);
 }
 const isLiked = t => liked.has(t.uri) ? liked.get(t.uri) : favs.l.some(f => "spotify:track:" + f[0] === t.uri) || sameAs(t).length ? true : undefined;   // undefined = todavía no se sabe
-const favDrop = us => { favs.l = favs.l.filter(f => !us.includes("spotify:track:" + f[0])); store.set("fav", favs); };
-const favAdd = ts => { const has = new Set(favs.l.map(f => f[0])); for(const t of ts) if(/^spotify:track:/.test(t.uri) && t.duration_ms && !has.has(t.uri.slice(14))) favs.l.push([t.uri.slice(14), favKey(t), t.duration_ms]); store.set("fav", favs); };
+const favDrop = us => { favs.l = favs.l.filter(f => !us.includes("spotify:track:" + f[0])); big.set("fav", favs); };
+const favAdd = ts => { const has = new Set(favs.l.map(f => f[0])); for(const t of ts) if(/^spotify:track:/.test(t.uri) && t.duration_ms && !has.has(t.uri.slice(14))) favs.l.push([t.uri.slice(14), favKey(t), t.duration_ms]); big.set("fav", favs); };
 /* La primera vez lee toda la lista, de a 50 y sin apuro; si se corta, sigue desde ahí. Después alcanza con lo nuevo, que viene primero. */
 async function readFavs(){
   if(demo || favBusy || Date.now() < likePause || (favs.done && Date.now() - favs.t < 3600e3)) return; favBusy = true;
@@ -1682,7 +1750,7 @@ async function readFavs(){
       if(!p.next || (known && ts.some(t => known.has(t.uri.slice(14))))) break;
       await wait(1000);
     }
-    favs.done = true; favs.t = Date.now(); store.set("fav", favs);
+    favs.done = true; favs.t = Date.now(); big.set("fav", favs);
   }catch{}   // sin aviso: el corazón sigue andando con la pregunta exacta
   finally{ favBusy = false; const t = np && np.item; if(t && liked.get(t.uri) === false && sameAs(t).length){ likeRead.delete(t.uri); loadLike(t); } showLikes(); }
 }
@@ -1837,7 +1905,7 @@ function showApp(){ $("setup").hidden = true; $("app").hidden = false; render();
 
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(REDIRECT); toast("Dirección copiada."); }catch{ $("redir").select(); toast("Copiar con el teclado: la dirección ya está seleccionada."); } };
 $("connect").onclick = () => { const v = $("cid").value.trim(); if(!/^[0-9a-f]{32}$/i.test(v)){ toast("El Client ID tiene 32 letras y números. Está en la página de la app, en el panel de Spotify."); return $("cid").focus(); } store.set("cid", v); store.del("off"); login(); };
-$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; heard = {}; plays = {}; plist = {}; drawn = []; [["d0","A escuchar"],["d3","A escuchar"],["d8","A escuchar"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); [["d1",2],["d4",40],["d6",130],["d9",0]].forEach(([i,d]) => heard["al:" + i] = {v:new Date(Date.now() - d * 864e5).toISOString(), t:1}); [["d1",6],["d4",3],["d6",1],["d9",9]].forEach(([i,n]) => plays["al:" + i + "|veces:2026-demo"] = {v:String(n), t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
+$("demo").onclick = () => { liked.clear(); likeAt.clear(); likeRead.clear(); demo = true; edits = {}; tags = {}; filt = {}; apart = {}; rates = {}; heard = {}; plays = {}; plist = {}; drawn = []; [["d0","Descubrir"],["d3","Conocer más"],["d8","Conocer más"],["d3","Best of 2026"],["d5","Best of 2026"]].forEach(([i,v]) => tags["al:" + i + "|" + tagKey(v)] = {v, t:1}); [["d0","puntaje","4"],["d3","puntaje","5"],["d3","nota","Me lo recomendó Tuty."],["d5","puntaje","5"],["d8","puntaje","3"]].forEach(([i,k,v]) => rates["al:" + i + "|" + k] = {v, t:1}); [["d1",2],["d4",40],["d6",130],["d9",0]].forEach(([i,d]) => heard["al:" + i] = {v:new Date(Date.now() - d * 864e5).toISOString(), t:1}); [["d1",6],["d4",3],["d6",1],["d9",9]].forEach(([i,n]) => plays["al:" + i + "|veces:2026-demo"] = {v:String(n), t:1}); const all = demoData(); albums = all.slice(0,24); extra = all.slice(24); hits = []; clearFilters(); showApp(); };
 $("addB").onclick = () => openAdd($("q").value); $("nX").onclick = () => $("add").close(); $("nGo").onclick = () => login($("nQ").value);
 $("aRe").onclick = () => showTracks(current, true); $("aRm").onclick = () => askRemove(current); $("rNo").onclick = () => $("rm").close(); $("rGo").onclick = () => rmGo(); $("nLike").onclick = () => toggleLike(np.item); $("rm").oncancel = e => { if($("rGo").disabled) e.preventDefault(); };
 $("nF").onsubmit = e => { e.preventDefault(); find(); }; $("nQ").oninput = () => { clearTimeout(hitT); hitT = setTimeout(() => { if($("nQ").value.trim() !== hitQ) find(); }, 600); };
@@ -1859,13 +1927,13 @@ for(let n = 1; n <= 5; n++){ const b = el("button"); b.type = "button"; b.setAtt
 $("scB").onclick = () => editNote(false); $("scE").onsubmit = e => { e.preventDefault(); editNote(true); };
 $("scE").onkeydown = e => { if(e.key === "Escape"){ e.stopPropagation(); editNote(false); } else if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); editNote(true); } };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") keepNote(); }); addEventListener("pagehide", keepNote);
-$("more").ontoggle = () => { if($("more").open) showDup(); };
+$("more").ontoggle = () => { if($("more").open){ showDup(); showSync(); } };
 $("uOpen").onclick = () => { $("more").open = false; $("dup").showModal(); $("uL").scrollTop = 0; showDup(); $("uT").focus(); }; $("uX").onclick = () => $("dup").close();
 $("wO").onclick = () => demo ? toast("En la demo no se reproduce en Spotify.") : where();
 $("plO").onclick = () => { $("more").open = false; openPl(); }; $("plX").onclick = () => $("pl").close(); $("plP").onclick = () => login({pl:""});
 $("plB").onclick = editSong; $("plG").onclick = useSong;
-$("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : sync().then(() => { favs.t = 0; return readFavs(); }); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); store.del("trk"); store.del("fav"); store.del("sal"); try{ sessionStorage.removeItem("alb.sal"); }catch{} favs = {t:0, done:false, l:[]}; store.del("info"); store.del("mbl"); store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
+$("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : update().then(() => { favs.t = 0; return readFavs(); }); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); BIG.forEach(big.del); libAt = {t:0, f:0}; store.del("sal"); try{ sessionStorage.removeItem("alb.sal"); }catch{} favs = {t:0, done:false, l:[]}; store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
@@ -1875,7 +1943,9 @@ history.scrollRestoration = "manual";
 addEventListener("resize", () => { if(isOpen) place(); if(np) showNow(); });
 $("pp").onclick = () => control("pp"); $("next").onclick = () => control("next"); $("prev").onclick = () => control("prev");
 $("nOpen").onclick = () => { const id = np && np.item.album && np.item.album.id, a = albums.find(x => x.id === id); a ? openAlbum(a) : toast("Este álbum no está en la biblioteca."); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ poll(); if(np && np.item) loadLike(np.item); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && !$("app").hidden){ adoptLib(); poll(); if(np && np.item) loadLike(np.item); if(cloud && Date.now() - (cloud.t || 0) > 60000) cloudSync(); } });
+
+addEventListener("pageshow", e => { if(e.persisted){ adoptLib(); cloudSync(); } });
 
 /* Descubrir dentro de la app instalada. En iPhone y iPad, el ícono de inicio manda cualquier otra página al navegador; por eso ahí la app se recarga
    y muestra Descubrir en su lugar, sin arrancar Álbumes por detrás. En el navegador común el enlace funciona como siempre. */
@@ -1913,15 +1983,15 @@ function inside(){   // true si Descubrir quedó abierta
     if(CLIENT_ID && !store.get("off") && !$("connect").hidden) login();
     return;
   }
-  const lib = store.get("lib"); if(lib) albums = lib.a;
+  await loadBig();
+  const lib = store.get("lib"); if(lib){ albums = lib.a.map(a => a.ids ? a : {...a, ids:[]}); libAt = {t:lib.t || 0, f:lib.f || 0}; }
   showApp(); poll(); cloudSync();
   if(typeof back === "string") openAdd(back);
   else if(back && back.pl !== undefined){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); else openPl(); if(!note && canPl() && back.pl) plOn(back.pl); }
   else if(back && back.rm){ const a = albums.find(a => a.id === back.rm); if(a){ openAlbum(a); askRemove(a); } }
   else if(back && back.like){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); if(!note && canAdd()) toggleLike(back.like).then(() => { if(liked.get(back.like.uri)) toast("“" + back.like.name + "” ya está en Me gusta."); }); }
   if(note) toast(note);
-  // Una biblioteca guardada por la versión anterior no trae los artistas: se vuelve a leer.
-  if(!lib || lib.a.some(a => !a.ids) || !store.get("trk")) await sync(); else if(Date.now() - lib.t > 3600e3) await sync(false); else moreGenres();
+  if(!lib) await sync(); else moreGenres();   // con algo guardado no se lee nada hasta tocar "Actualizar biblioteca"
   readFavs();
 })();
 </script>
