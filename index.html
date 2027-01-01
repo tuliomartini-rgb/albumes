@@ -770,11 +770,9 @@ const isOut = a => !!(rates["al:" + a.id + "|quitado"] || {}).v;
 function markOut(a, v){ putRate(a, "quitado", v); const k = "al:" + a.id + "|quitado", o = store.get("out") || {}; o[k] = {v, t:rates[k].t}; store.set("out", o); }
 function setStars(a, n){
   const v = a.stars === n ? 0 : n, y = $("rate").getBoundingClientRect().top;
-  const known = v && stateOf(a) === STATES[1]; if(known) putTag(a, STATES[1], false);   // con estrellas ya es un disco conocido
   putRate(a, "puntaje", v ? String(v) : ""); render();
   if(isOpen) scrollBy(0, $("rate").getBoundingClientRect().top - y);   // si el muro va por puntaje, el disco cambia de lugar: la pantalla lo sigue
-  else toast("“" + a.name + "” quedó " + (v ? "con " + starText(v) : "sin puntaje") + (known ? ", salió de “" + STATES[1] + "”" : "") + " y ya no entra en este filtro.");
-  if(known && isOpen) toast("Con " + starText(v) + ", “" + a.name + "” sale de “" + STATES[1] + "”. Para dejarlo ahí, toca “" + STATES[1] + "” de nuevo.");
+  else toast("“" + a.name + "” quedó " + (v ? "con " + starText(v) : "sin puntaje") + " y ya no entra en este filtro.");
 }
 function showRate(){
   const a = current, ed = !$("scE").hidden;
