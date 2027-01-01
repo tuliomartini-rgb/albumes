@@ -612,7 +612,8 @@ function paint(all){   // fondo: color principal de la tapa; artista: el primer 
 function showRate(){ const n = starsOf(current), note = val(current,"nota"), ed = !$("scE").hidden; [...$("scS").children].forEach((b,i) => { b.classList.toggle("f", i < n); b.setAttribute("aria-pressed", i + 1 === n); b.title = i + 1 === n ? "Quitar puntaje" : (i + 1) + (i ? " estrellas" : " estrella"); });
   $("scP").textContent = note; $("scP").hidden = ed || !note; $("scB").textContent = ed ? "Cancelar" : note ? "Editar nota" : "Agregar nota"; $("scB").setAttribute("aria-expanded", ed); }
 function setStars(n){ const v = starsOf(current) === n ? 0 : n; put(idOf(current), "puntaje", v ? String(v) : "", label(current)); refresh(); }   // las estrellas son solo una opinión para las próximas recomendaciones: no agregan el disco ni cambian su estado
-function keepNote(){ if($("scE").hidden || !current) return; const v = $("scI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== val(current,"nota")){ put(idOf(current), "nota", v, label(current)); if(v) autoSave(current); } }
+function keepNote(){ if($("scE").hidden || !current) return; const v = $("scI").value.replace(/\s+/g," ").trim().replace(/^'/,"’"); if(v !== val(current,"nota")){ put(idOf(current), "nota", v, label(current)); }   // igual que las estrellas: es una opinión, no agrega el disco
+}
 function editNote(saveIt){ const open = $("scE").hidden; if(!open && saveIt) keepNote(); $("scE").hidden = !open; if(open) $("scI").value = val(current,"nota"); showRate(); (open ? $("scI") : $("scB")).focus({preventScroll:!open}); }
 /* Etiquetas: las mismas de Álbumes. "Ya lo conocía" va aparte porque es un dato para Claude y no agrega el disco. */
 const TAG = "etiqueta:", KNOWN = "ya lo conocia", tagKey = t => norm(t).replace(/\s+/g," ").trim(), byName = (a,b) => a.localeCompare(b,"es",{numeric:true});
