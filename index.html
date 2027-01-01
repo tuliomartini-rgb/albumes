@@ -506,6 +506,7 @@ const big = {
     return was;
   },
   set(k,v){ if(!db) return void store.set(k,v); try{ inDb("readwrite", s => s.put(v, k)).catch(() => store.set(k,v)); }catch{ db = null; store.set(k,v); } },
+  async get(k){ try{ return db ? await inDb("readonly", s => s.get(k)) : null; }catch{ return null; } },
   del(k){ store.del(k); if(db) try{ inDb("readwrite", s => s.delete(k)).catch(() => {}); }catch{} }
 };
 let fDec = "", fGen = "", fTag = "", fRate = "", fHear = "", demo = false, albums = [], shown = [], current = null, fromRandom = false, np = null, npAt = 0;
@@ -580,16 +581,19 @@ const slim = ({added_at, album:a}) => ({id:a.id, ids:a.artists.map(x => x.id).fi
 let syncing = false, recent = [], gone = [];   // agregados y quitados desde la app, por si una lectura en curso todavía no los refleja
 const settle = (all, t0) => { const seen = new Set(gone.filter(g => g.t > t0 - 60000).map(g => g.id)); return all.filter(a => !seen.has(a.id) && seen.add(a.id)); };
 /* La biblioteca se lee solo con el botón "Actualizar biblioteca" (o la primera vez, cuando no hay nada guardado).
-   libAt = {t:última lectura (0 = quedó algo pendiente), f:última lectura completa}; libOk: lo que se ve es lo que quedó guardado. */
-let libAt = {t:0, f:0}, libOk = true;
+   libAt = {t:última lectura (0 = quedó algo pendiente), f:última lectura completa}; libOk: lo que se ve es lo que quedó guardado.
+   Si no entra en el espacio chico, queda solo en la base de datos y se borra la copia vieja: una lista atrasada es peor que ninguna. Descubrir mira en los dos lugares. */
+let libAt = {t:0, f:0}, libOk = true, hasLib = false;
 const libRow = ({id, ids, uri, name, artist, date, type, n, added, s, l, link}) => ({id, ids, uri, name, artist, date, type, n, added, s, l, link});
 function keepLib(a){
-  const v = {...libAt, a:a.map(libRow)}; libOk = store.set("lib", v);
+  const v = {...libAt, a:a.map(libRow)}; hasLib = true; libOk = store.set("lib", v);
   if(!libOk){ for(const k of BIG) store.del(k); libOk = store.set("lib", v); }   // las canciones y las fichas se pueden volver a buscar; la biblioteca manda
-  if(!libOk) toast("El navegador no tiene espacio para guardar la biblioteca. La próxima vez se va a leer de nuevo.");
+  if(!libOk && db){ libOk = true; store.del("lib"); inDb("readwrite", s => s.put(v, "lib")).catch(() => { libOk = false; toast("El navegador no pudo guardar la biblioteca. La próxima vez se va a leer de nuevo."); }); }
+  else if(!libOk) toast("El navegador no tiene espacio para guardar la biblioteca. La próxima vez se va a leer de nuevo.");
 }
-function adoptLib(){   // al volver a esta pestaña: toma lo que se sumó o quitó desde Descubrir, sin pedidos
-  if(demo || syncing || !libOk || $("app").hidden) return; const l = store.get("lib"), ids = x => x.map(a => a.id).join(); if(!l || ids(l.a) === ids(albums)) return;
+const savedLib = async () => store.get("lib") || await big.get("lib");
+async function adoptLib(){   // al volver a esta pestaña: toma lo que se sumó o quitó desde Descubrir, sin pedidos
+  if(demo || syncing || !libOk || $("app").hidden) return; const was = albums, l = await savedLib(), ids = x => x.map(a => a.id).join(); if(!l || demo || syncing || albums !== was || ids(l.a) === ids(albums)) return;
   const d = store.get("disc"); if(d) disc.d = {...d.d, ...disc.d}; libAt = {t:l.t, f:l.f || 0}; albums = l.a; render();
 }
 function showSync(){
@@ -703,6 +707,7 @@ function readTags(){
 }
 /* Dos etiquetas son estados y se reemplazan entre sí: recién llegado y para escuchar más. Para cambiarles el nombre, cambiarlo acá y en descubrir.html. */
 const STATES = ["Descubrir", "Conocer más"], stateAt = t => STATES.findIndex(s => tagKey(s) === tagKey(t)), stateOf = a => STATES[Math.max(...a.tags.map(stateAt), -1)] || "";
+const tagName = k => tagNames.get(k) || STATES[stateAt(k)] || k;
 const byTag = (a,b) => (stateAt(b) >= 0) - (stateAt(a) >= 0) || (stateAt(a) >= 0 ? stateAt(a) - stateAt(b) : byName(a,b));
 function setTag(a, name, on){ if(!putTag(a, name, on)) return false; render(); return true; }
 function putTag(a, name, on){
@@ -1063,7 +1068,7 @@ async function addAlbum(a, b){
   const x = {...a, added:new Date().toISOString()};
   if(!albums.some(y => y.id === x.id)) albums = [x, ...albums];
   gone = gone.filter(g => g.id !== x.id);
-  if(!demo){ recent.push(x); const lib = store.get("lib"); if(lib) keepLib([x, ...lib.a.filter(y => y.id !== x.id)]); discDelta(x, true); if(isOut(x)) markOut(x, ""); }
+  if(!demo){ recent.push(x); if(hasLib) keepLib(albums); discDelta(x, true); if(isOut(x)) markOut(x, ""); }
   let on = "";   // si es EP o compilado y están ocultos, se activan para que aparezca en el muro
   if(!inUse().includes(x)){ const k = x.type === "compilation" ? "comp" : "ep"; prefs[k] = $(k === "comp" ? "fComp" : "fEp").checked = true; store.set("prefs", prefs); on = " Se activó “Incluir " + (k === "comp" ? "compilados" : "EPs") + "”."; }
   const had = document.activeElement === b || document.activeElement === document.body, top = $("nL").scrollTop, st = $("nS").textContent;
@@ -1103,7 +1108,7 @@ async function removeAlbum(){
   const at = shown.findIndex(x => x.id === a.id);
   albums = albums.filter(x => x.id !== a.id);
   if(demo){ if(!extra.some(x => x.id === a.id)) extra.push(a); }
-  else{ gone.push({id:a.id, t:Date.now(), n:a.name + " (" + a.artist + ")"}); recent = recent.filter(x => x.id !== a.id); const lib = store.get("lib"); if(lib) keepLib(lib.a.filter(x => x.id !== a.id)); discDelta(a, false);
+  else{ gone.push({id:a.id, t:Date.now(), n:a.name + " (" + a.artist + ")"}); recent = recent.filter(x => x.id !== a.id); if(hasLib) keepLib(albums); discDelta(a, false);
     const st = stateOf(a); if(st){ putTag(a, st, false); if(!$("dup").open) markOut(a, new Date().toISOString()); } }
   if($("rm").open) $("rm").close();
   if(isOpen && current.id === a.id) closeAlbum();
@@ -1284,7 +1289,7 @@ async function plSync(){
       try{ const s = await findSong(a); if(!s) plMiss.add(i); else if(!readSong(i)){ plPut("al:" + i + "|cancion", JSON.stringify(s)); wrote = true; } }catch(e){ bad = bad || e; break; }
     }
     plSay = "Actualizando en Spotify…"; showPl();
-    if(!held && !(bad && (bad.expired || bad.quota))) for(const l of lists){ const r = await plWrite(l), name = tagNames.get(l.key) || l.key; if(r.add.length || r.del) wrote = true;
+    if(!held && !(bad && (bad.expired || bad.quota))) for(const l of lists){ const r = await plWrite(l), name = tagName(l.key); if(r.add.length || r.del) wrote = true;
       if(r.add.length) said.push((r.add.length === 1 ? "“" + readSong(r.add[0]).n + "” se sumó" : r.add.length + " canciones se sumaron") + " a la playlist “" + name + "”."); else if(r.del) said.push("La playlist “" + name + "” quedó actualizada."); }
   }catch(e){ bad = bad || e; }
   plBusy = false; plSay = "";
@@ -1313,7 +1318,7 @@ async function plOn(key){
   plGoing = key; plErr = ""; showPl();
   try{
     await ask({version:1});   // antes de crear nada, que la planilla tenga el código nuevo
-    const l = readList(key), name = tagNames.get(key) || key; let id = "";
+    const l = readList(key), name = tagName(key); let id = "";
     if(l) for(let url = "/me/playlists?limit=50"; url && !id;){ const p = await api(url); if((p.items || []).some(x => x && x.id === l.id)) id = l.id; url = p.next; }   // se pudo haber borrado en Spotify
     if(!id){ id = (await api("/me/playlists", {method:"POST", body:{name, public:false, description:"La canción más escuchada de cada disco con la etiqueta " + name + "."}})).id; for(const i of putIn(key).keys()) plPut("al:" + i + "|" + PUESTA + key, ""); }
     plPut("listas|" + LIST + key, JSON.stringify({id, on:1})); plMiss.clear(); cloudSoon();
@@ -1324,12 +1329,12 @@ function plOff(key){ const l = readList(key); plPut("listas|" + LIST + key, JSON
 function openPl(){ $("pl").showModal(); showPl(); $("plT").focus(); }
 function showPl(){
   if(!$("pl").open) return;
-  const keys = [...new Set([...albums.flatMap(a => a.tags || []).map(tagKey), ...activeLists().map(l => l.key)])].sort((a,b) => byName(tagNames.get(a) || a, tagNames.get(b) || b)), box = $("plW"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  const keys = [...new Set([...STATES.map(tagKey), ...albums.flatMap(a => a.tags || []).map(tagKey), ...activeLists().map(l => l.key)])].sort((a,b) => byTag(tagName(a), tagName(b))), box = $("plW"), had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   const ready = demo || (cloud && canPl()); $("plP").hidden = demo || !cloud || canPl();
   $("plM").textContent = demo ? "En la demo no se crean playlists." : !cloud ? "Primero hay que conectar la planilla, en Más > Sincronizar equipos." : !canPl() ? "Spotify pide un permiso nuevo para crear playlists. Se da una sola vez en cada equipo."
     : plSay || plHeld() || plErr || (keys.length ? "" : "Todavía no hay etiquetas. Se agregan al abrir un disco.");
   box.replaceChildren(...keys.map(key => {
-    const l = readList(key), on = !!l && l.on === 1, ids = taggedIds(key), name = tagNames.get(key) || key, row = el("div","hit"), tx = el("div","tx"), b = el("button", "ctl" + (l ? "" : " solid"), plGoing === key ? "Un momento…" : on ? "Pausar" : l ? "Reanudar" : "Crear playlist");
+    const l = readList(key), on = !!l && l.on === 1, ids = taggedIds(key), name = tagName(key), row = el("div","hit"), tx = el("div","tx"), b = el("button", "ctl" + (l ? "" : " solid"), plGoing === key ? "Un momento…" : on ? "Pausar" : l ? "Reanudar" : "Crear playlist");
     const inside = putIn(key).size, chosen = [...ids].filter(i => readSong(i)).length;
     tx.append(el("b",null,name), el("small",null, ids.size + (ids.size === 1 ? " disco" : " discos") + (l ? ", " + inside + (inside === 1 ? " canción" : " canciones") + " en la playlist" + (on ? chosen > inside ? ", " + chosen + " elegidas" : "" : ", en pausa") : "")));
     if(on) for(const i of ids) if(!readSong(i) && plMiss.has(i)){ const a = albums.find(a => a.id === i); if(!a) continue; const m = el("button","miss","Elegir la canción de " + a.name); m.onclick = () => { $("pl").close(); openAlbum(a); editSong(); }; tx.append(m); }
@@ -1933,7 +1938,7 @@ $("wO").onclick = () => demo ? toast("En la demo no se reproduce en Spotify.") :
 $("plO").onclick = () => { $("more").open = false; openPl(); }; $("plX").onclick = () => $("pl").close(); $("plP").onclick = () => login({pl:""});
 $("plB").onclick = editSong; $("plG").onclick = useSong;
 $("sync").onclick = () => { $("more").open = false; demo ? toast("En la demo no hay biblioteca para actualizar.") : update().then(() => { favs.t = 0; return readFavs(); }); };
-$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); BIG.forEach(big.del); libAt = {t:0, f:0}; store.del("sal"); try{ sessionStorage.removeItem("alb.sal"); }catch{} favs = {t:0, done:false, l:[]}; store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
+$("out").onclick = () => { $("more").open = false; if(!demo){ store.del("tok"); store.del("lib"); store.del("gen"); BIG.forEach(big.del); big.del("lib"); hasLib = false; libAt = {t:0, f:0}; store.del("sal"); try{ sessionStorage.removeItem("alb.sal"); }catch{} favs = {t:0, done:false, l:[]}; store.del("rnd"); drawn = []; info = {}; mbl = {}; trackMem.clear(); gen = {}; store.set("off", 1); } demo = false; clearFilters(); albums = []; recent = []; gone = []; hits = []; liked.clear(); likeAt.clear(); likeRead.clear(); showSetup(); };
 document.addEventListener("click", e => { if(!$("more").contains(e.target)) $("more").open = false; });
 $("aPlay").onclick = () => play(current); $("aX").onclick = closeAlbum; $("dX").onclick = () => $("devs").close();
 document.addEventListener("keydown", e => { if(e.key === "Escape" && isOpen && !document.querySelector("dialog[open]")) closeAlbum(); });
@@ -1984,14 +1989,15 @@ function inside(){   // true si Descubrir quedó abierta
     return;
   }
   await loadBig();
-  const lib = store.get("lib"); if(lib){ albums = lib.a.map(a => a.ids ? a : {...a, ids:[]}); libAt = {t:lib.t || 0, f:lib.f || 0}; }
+  const lib = await savedLib(); if(lib){ hasLib = true; albums = lib.a.map(a => a.ids ? a : {...a, ids:[]}); libAt = {t:lib.t || 0, f:lib.f || 0}; }
   showApp(); poll(); cloudSync();
   if(typeof back === "string") openAdd(back);
   else if(back && back.pl !== undefined){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); else openPl(); if(!note && canPl() && back.pl) plOn(back.pl); }
   else if(back && back.rm){ const a = albums.find(a => a.id === back.rm); if(a){ openAlbum(a); askRemove(a); } }
   else if(back && back.like){ const a = albums.find(a => a.id === back.al); if(a) openAlbum(a); if(!note && canAdd()) toggleLike(back.like).then(() => { if(liked.get(back.like.uri)) toast("“" + back.like.name + "” ya está en Me gusta."); }); }
   if(note) toast(note);
-  if(!lib) await sync(); else moreGenres();   // con algo guardado no se lee nada hasta tocar "Actualizar biblioteca"
+  // Con la biblioteca bien guardada no se lee nada hasta tocar "Actualizar biblioteca". Sin la marca de lectura completa, la lista viene de una versión anterior y puede estar incompleta: se lee una vez.
+  if(!libAt.f) await sync(); else moreGenres();
   readFavs();
 })();
 </script>

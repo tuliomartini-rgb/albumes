@@ -436,7 +436,12 @@ let pend = store.get("dq") || {}; const added = new Map(), savePend = () => stor
 let rows = {}, cloudErr = "", busy = false, st, lib = new Map(), libKey = new Map();
 const KEEP = {puntaje:"rates", nota:"rates", escuchado:"heard", quitado:"out"}, boxOf = c => KEEP[c] || (c.startsWith("etiqueta:") ? "tags" : c.startsWith("veces:") ? "plays" : "");
 const keyIn = (id,c) => c === "escuchado" ? id : id + "|" + c.replace(/^etiqueta:/,"");
-function readLib(){ lib = new Map(); libKey = new Map(); for(const a of (store.get("lib") || {}).a || []){ lib.set(a.id, a); libKey.set(plain(baseTitle(a.name)) + "|" + plain(a.artist.split(", ")[0]), a.id); } for(const [id,a] of added) lib.set(id, a); }
+/* La biblioteca puede estar en el espacio chico del navegador o, si ahí no entró, en la base de datos "albumes" (la maneja Álbumes). */
+let libDb = null;
+const inDb = (mode, f) => new Promise((ok, no) => { const r = indexedDB.open("albumes", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onerror = r.onblocked = no; setTimeout(no, 3000);
+  r.onsuccess = () => { const d = r.result; try{ const t = d.transaction("kv", mode), q = f(t.objectStore("kv")); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }catch(e){ d.close(); no(e); } }; });
+const getLib = () => store.get("lib") || libDb, loadLib = async () => { if(!store.get("lib")) try{ libDb = await inDb("readonly", s => s.get("lib")) || null; }catch{} };
+function readLib(){ lib = new Map(); libKey = new Map(); for(const a of (getLib() || {}).a || []){ lib.set(a.id, a); libKey.set(plain(baseTitle(a.name)) + "|" + plain(a.artist.split(", ")[0]), a.id); } for(const [id,a] of added) lib.set(id, a); }
 const mine = d => lib.has(d.id) ? d.id : libKey.get(plain(baseTitle(d.nombre)) + "|" + plain(d.artista.split(", ")[0])) || "";   // puede estar guardada otra edición
 const idOf = d => "al:" + (mine(d) || d.id);
 let snap = {};
@@ -519,9 +524,9 @@ async function control(w){ try{ if(w === "pp"){ await api("/me/player/" + (np.is
 const slim = a => { const im = w => { const s = [...a.images].sort((x,y) => x.width - y.width); return (s.find(i => i.width >= w) || s[s.length-1] || {}).url || ""; }; return {id:a.id, ids:a.artists.map(x => x.id), uri:a.uri, name:a.name, artist:a.artists.map(x => x.name).join(", "), date:a.release_date || "", type:a.album_type, n:a.total_tracks, s:im(300), l:im(640), link:a.external_urls.spotify}; };
 let saving = new Map();
 /* Cambia un disco en la biblioteca guardada, para que Álbumes lo muestre sin volver a leer Spotify, y lo anota para la hoja "Discos" de la planilla. */
-function keepLib(id, x){
-  const l = store.get("lib"); if(l){ const v = {...l, a:[...(x ? [x] : []), ...l.a.filter(y => y.id !== id)]};
-    if(!store.set("lib", v)){ for(const k of ["trk","info","mbl","fav"]) localStorage.removeItem("alb." + k); if(!store.set("lib", v)) store.set("lib", {...l, t:0}); } }   // sin espacio: primero se sueltan las canciones y fichas; con t en 0, Álbumes avisa que falta actualizar
+async function keepLib(id, x){
+  const l = getLib(); if(l){ const v = {...l, a:[...(x ? [x] : []), ...l.a.filter(y => y.id !== id)]};
+    if(!store.set("lib", v)){ for(const k of ["trk","info","mbl","fav"]) localStorage.removeItem("alb." + k); if(!store.set("lib", v)) try{ await inDb("readwrite", s => s.put(v, "lib")); libDb = v; localStorage.removeItem("alb.lib"); }catch{ store.set("lib", {...l, t:0, f:0}); } } }   // sin espacio va a la base; si tampoco se puede, Álbumes vuelve a leer al abrirse
   if(x && x.type === "single" && x.n < 4) return; const o = store.get("disc") || {h:"", t:0, d:{}}, n = new Date(), p = v => String(v).padStart(2,"0");
   o.d[id] = {a:x ? [id, x.artist, x.name, (x.date || "").slice(0,4), n.getFullYear() + "-" + p(n.getMonth() + 1) + "-" + p(n.getDate())] : null, t:Date.now()}; store.set("disc", o);
 }
@@ -533,7 +538,7 @@ function save(d){   // agrega el disco a la biblioteca de Spotify, que es lo que
     try{ await api("/me/library?uris=" + encodeURIComponent("spotify:album:" + d.id), {method:"PUT"}); }catch(e){ return toast("No se pudo agregar “" + d.nombre + "” a Álbumes: " + e.message); }
     let x; try{ x = slim(await api("/albums/" + d.id)); }   // si falla, alcanza con lo que ya sabe esta página; Álbumes lo completa en la próxima actualización
     catch{ x = {id:d.id, ids:[], uri:"spotify:album:" + d.id, name:d.nombre, artist:d.artista, date:String(d.anio || ""), type:"album", n:(tracks.get(d.id) || []).length, s:web(d.img), l:web(d.imgG || d.img), link:"https://open.spotify.com/album/" + d.id}; }
-    x.added = new Date().toISOString(); added.set(d.id, x); keepLib(d.id, x);
+    x.added = new Date().toISOString(); added.set(d.id, x); await keepLib(d.id, x);
     readLib(); if(!stateOf(d)) put(idOf(d), TAG + tagKey(STATES[0]), STATES[0], label(d)); toast("“" + d.nombre + "” se agregó a Álbumes.");
   })().finally(() => { saving.delete(d.id); if(current === d && isOpen){ showSave(); showTags(); } });
   saving.set(d.id, p); if(current === d) showSave(); return p;
@@ -551,7 +556,7 @@ async function removeD(){
   try{ await api("/me/library?uris=" + encodeURIComponent("spotify:album:" + id), {method:"DELETE"}); }catch(e){ rmBusy = false; return no("No se pudo quitar “" + d.nombre + "”: " + e.message); }
   if(id !== d.id) for(const c of ["puntaje","nota",...tagsOf(d).map(x => TAG + x[0])]){ const v = val(d,c); if(v) put("al:" + d.id, c, v, label(d)); }   // estaba guardada otra edición: los datos pasan a la de Descubrir
   for(const s of STATES) if(val(d, TAG + tagKey(s))) for(const i of new Set(["al:" + d.id, "al:" + id])) put(i, TAG + tagKey(s), "", label(d));   // ya no está para escuchar
-  added.delete(id); keepLib(id); readLib(); put("al:" + d.id, "quitado", new Date().toISOString(), label(d)); rmBusy = false; $("rm").close(); refresh(); if(isOpen && current === d) $("aSave").focus({preventScroll:true});
+  added.delete(id); await keepLib(id); readLib(); put("al:" + d.id, "quitado", new Date().toISOString(), label(d)); rmBusy = false; $("rm").close(); refresh(); if(isOpen && current === d) $("aSave").focus({preventScroll:true});
   toast(mine(d) ? "Se quitó una edición de “" + d.nombre + "”. Tienes otra guardada." : "“" + d.nombre + "” ya no está en Álbumes." + (starsOf(d) ? "" : " Si le pones estrellas, Claude sabe qué no te gustó."));
 }
 
@@ -695,10 +700,10 @@ $("pB").onclick = sendPed; $("pI").value = store.get("ped") || ""; $("pI").oninp
 document.addEventListener("click", e => { if($("more").open && !$("more").contains(e.target)) $("more").open = false; });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !document.querySelector("dialog[open]")){ if($("more").open) $("more").open = false; else closeAlbum(); } });
 addEventListener("resize", () => { if(isOpen) place(); }); addEventListener("online", sync); addEventListener("storage", e => { if(e.key && e.key.startsWith("alb.")){ readLib(); takeSnap(); refresh(); } });
-const back = () => { readLib(); takeSnap(); refresh(); sync(); poll(); };
+const back = async () => { await loadLib(); readLib(); takeSnap(); refresh(); sync(); poll(); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden"){ keepNote(); } else back(); }); addEventListener("pagehide", () => { keepNote(); }); addEventListener("pageshow", e => { if(e.persisted) back(); });
 (async () => {
-  readLib(); takeSnap();
+  await loadLib(); readLib(); takeSnap();
   try{ const j = await (await fetch("descubrir.json", {cache:"no-cache"})).json(); weeks = [...j.semanas].sort((a,b) => b.id.localeCompare(a.id)); discs = weeks.flatMap(w => w.discos.map(d => ({...d, w:w.id, g:(d.genero || "").split(/,\s*/).filter(Boolean).map(g => g[0].toUpperCase() + g.slice(1))}))); }
   catch{ $("sP").textContent = "No se pudieron cargar los discos. Revisar internet y volver a abrir la página."; return; }
   $("sW").replaceChildren(...weeks.map(w => new Option(w.nombre, w.id)), new Option("Todas las semanas","")); if(weeks[0]) $("sW").value = weeks[0].id;
